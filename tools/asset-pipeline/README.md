@@ -1,6 +1,6 @@
 # Asset pipeline: TRELLIS + Hunyuan3D-2
 
-Offline tools that turn concept art into web-ready, toon-shaded `.glb` files. They are **not** runtime dependencies: the site ships with procedural placeholders and only uses a model once you list it in `public/models/models.json`.
+Offline tools that turn concept art into web-ready `.glb` files. They are **not** runtime dependencies: the site ships with procedural placeholders and only uses a model once you list it in `public/models/models.json`.
 
 | Generator | Repo | Use it for |
 |---|---|---|
@@ -32,7 +32,7 @@ Books on the shelf stay **procedural** (`src/scene/Book.tsx`). There are hundred
 
 ### 1. Concept images → `concepts/<name>.png`
 One image per asset in `assets.json`. Each `prompt` field is written for an image model; any tool works. Rules that help both generators:
-- flat cel-shaded colours, **no** cast shadows or gradients
+- even, flat lighting, **no** baked cast shadows (the scene lights them)
 - front or 3/4 view, the whole object in frame, plain white or transparent background
 - 1024×1024 PNG
 - LEGO: show the studs clearly and keep brick colours flat. TRELLIS keeps blocky silhouettes well.
@@ -46,7 +46,7 @@ python generate.py --only lego-brownstone --seed 7   # re-roll one asset
 TRELLIS: image → structured latent → mesh + gaussian, baked to a textured GLB (`postprocessing_utils.to_glb`).
 Hunyuan3D-2: background removal → shape (Hunyuan3D-DiT) → texture (Hunyuan3D-Paint).
 
-### 3–5. Clean, toon-ify, optimise → `public/models/<name>.glb`
+### 3–5. Clean, simplify materials, optimise → `public/models/<name>.glb`
 ```bash
 ./process.sh           # meshopt geometry + WebP textures
 KTX2=1 ./process.sh    # meshopt + KTX2 (ETC1S) textures, needs toktx
@@ -55,7 +55,7 @@ For each raw file this runs:
 - `blender_cleanup.py`: join, merge doubles, fix normals, decimate to budget, set the pivot (`base`, `center`, `floor-front`, or `spine-left` for the book hinge), **strip PBR** (no metal/roughness/normal maps, only the base-colour texture or a flat colour), merge duplicate materials.
 - `gltf-transform optimize`: meshopt compression, texture resize/compress.
 
-At runtime every material is replaced with the shared toon material (`toonify` in `src/scene/ToonMaterial.ts`), keeping only colour + albedo map, and every mesh gets an ink outline. So stripping PBR here only saves bytes; it doesn't change the look.
+At runtime models keep their PBR materials (base colour + roughness) and get the scene's soft shadows and reflections. The clean-up step still drops normal/ORM maps and metalness to save bytes; remove that part of `blender_cleanup.py` if a model needs them.
 
 > KTX2: the runtime loader (`useGLTF`) handles meshopt and Draco out of the box. For KTX2 textures, register a `KTX2Loader` in `src/scene/ModelSlot.tsx` (the fourth argument of `useGLTF`) and copy `three/examples/jsm/libs/basis/` into `public/basis/`. Use WebP until then.
 

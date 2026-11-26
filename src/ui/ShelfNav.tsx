@@ -6,7 +6,7 @@ import { useStore } from '../state/store'
 
 /**
  * Visually hidden buttons mirroring the 3D spines: gives Tab order, Enter,
- * and screen-reader access. Focus is shown in 3D (accent outline + card).
+ * and screen-reader access. Focus is shown in 3D (the spine glows gold, the book slides out, and the card appears).
  */
 export function ShelfNav() {
   const slots = useStore((s) => s.layout.slots)

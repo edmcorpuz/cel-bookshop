@@ -5,16 +5,14 @@ import { useStore } from '../state/store'
 import { BookRig, ShelfBook } from './Book'
 import type { Decor } from './layout'
 import { ModelSlot } from './ModelSlot'
-import { Ink } from './Outline'
-import { toon } from './ToonMaterial'
+import { mat, type Finish } from './Materials'
 
 type V3 = [number, number, number]
 
-function Box({ pos, size, color = PALETTE.wood, rot }: { pos: V3; size: V3; color?: string; rot?: V3 }) {
+function Box({ pos, size, color = PALETTE.wood, rot, finish = 'wood' }: { pos: V3; size: V3; color?: string; rot?: V3; finish?: Finish }) {
   return (
-    <mesh position={pos} rotation={rot} material={toon(color)}>
+    <mesh position={pos} rotation={rot} material={mat(color, finish)}>
       <boxGeometry args={size} />
-      <Ink />
     </mesh>
   )
 }
@@ -30,8 +28,8 @@ function NookFrame() {
       <Box pos={[0, base / 2, -d / 2 - 0.02]} size={[w + 0.04, base, d + 0.06]} color={PALETTE.woodDark} />
       <Box pos={[-w / 4 - 0.005, base / 2 + 0.03, 0.015]} size={[w / 2 - 0.03, base - 0.14, 0.02]} color={PALETTE.wood} />
       <Box pos={[w / 4 + 0.005, base / 2 + 0.03, 0.015]} size={[w / 2 - 0.03, base - 0.14, 0.02]} color={PALETTE.wood} />
-      <Box pos={[-0.04, base / 2 + 0.05, 0.03]} size={[0.012, 0.07, 0.012]} color={PALETTE.gold} />
-      <Box pos={[0.04, base / 2 + 0.05, 0.03]} size={[0.012, 0.07, 0.012]} color={PALETTE.gold} />
+      <Box pos={[-0.04, base / 2 + 0.05, 0.03]} size={[0.012, 0.07, 0.012]} color={PALETTE.gold} finish="metal" />
+      <Box pos={[0.04, base / 2 + 0.05, 0.03]} size={[0.012, 0.07, 0.012]} color={PALETTE.gold} finish="metal" />
       <Box pos={[0, base - 0.01, -d / 2 - 0.01]} size={[w + 0.1, 0.03, d + 0.1]} color={PALETTE.woodLight} />
       {/* shelf unit */}
       <Box pos={[0, base + h / 2, -d + 0.01]} size={[w, h, 0.02]} color={PALETTE.woodDark} />
@@ -49,9 +47,8 @@ function NookFrame() {
 function Plant() {
   return (
     <group>
-      <mesh position={[0, 0.05, 0]} material={toon('#c0643a')}>
-        <cylinderGeometry args={[0.055, 0.042, 0.1, 20]} />
-        <Ink />
+      <mesh position={[0, 0.05, 0]} material={mat('#c0643a', 'matte')}>
+        <cylinderGeometry args={[0.055, 0.042, 0.1, 40]} />
       </mesh>
       {[
         [0, 0.15, 0, 0.07],
@@ -59,9 +56,8 @@ function Plant() {
         [0.05, 0.14, -0.01, 0.055],
         [0.01, 0.21, 0.01, 0.045],
       ].map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} material={toon(i % 2 ? '#2f5d3a' : '#4f8a3e')}>
-          <icosahedronGeometry args={[r, 2]} />
-          <Ink />
+        <mesh key={i} position={[x, y, z]} material={mat(i % 2 ? '#2f5d3a' : '#4f8a3e', 'matte')}>
+          <icosahedronGeometry args={[r, 6]} />
         </mesh>
       ))}
     </group>
@@ -72,9 +68,9 @@ function Plant() {
 function Stack() {
   return (
     <group>
-      <Box pos={[0, 0.02, 0]} size={[0.22, 0.04, 0.17]} color={PALETTE.spines[0]} />
-      <Box pos={[0.01, 0.055, 0]} size={[0.19, 0.03, 0.15]} color={PALETTE.spines[2]} rot={[0, 0.08, 0]} />
-      <Box pos={[0.02, 0.09, 0]} size={[0.05, 0.04, 0.05]} color={PALETTE.gold} />
+      <Box pos={[0, 0.02, 0]} size={[0.22, 0.04, 0.17]} color={PALETTE.spines[0]} finish="cloth" />
+      <Box pos={[0.01, 0.055, 0]} size={[0.19, 0.03, 0.15]} color={PALETTE.spines[2]} rot={[0, 0.08, 0]} finish="cloth" />
+      <Box pos={[0.02, 0.09, 0]} size={[0.05, 0.04, 0.05]} color={PALETTE.gold} finish="metal" />
     </group>
   )
 }
@@ -113,8 +109,8 @@ function PcbPlaque() {
   }, [])
   return (
     <group rotation={[-0.18, 0, 0]} position={[0, 0, -0.06]}>
-      <Box pos={[0, 0.08, 0]} size={[0.17, 0.14, 0.012]} color={PALETTE.navyMid} />
-      <mesh position={[0, 0.08, 0.0065]} material={toon('#ffffff', map)}>
+      <Box pos={[0, 0.08, 0]} size={[0.17, 0.14, 0.012]} color={PALETTE.navyMid} finish="matte" />
+      <mesh position={[0, 0.08, 0.0065]} material={mat('#ffffff', 'plastic', map)}>
         <planeGeometry args={[0.145, 0.115]} />
       </mesh>
     </group>
@@ -122,16 +118,14 @@ function PcbPlaque() {
 }
 
 function Bookend() {
-  const m = toon(PALETTE.gold)
+  const m = mat(PALETTE.gold, 'metal')
   return (
     <group position={[0, 0, -0.09]}>
       <mesh position={[0.035, 0.003, 0]} material={m}>
         <boxGeometry args={[0.08, 0.006, 0.11]} />
-        <Ink />
       </mesh>
       <mesh position={[0, 0.075, 0]} material={m}>
         <boxGeometry args={[0.008, 0.15, 0.11]} />
-        <Ink />
       </mesh>
     </group>
   )

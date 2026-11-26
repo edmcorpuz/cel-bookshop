@@ -1,5 +1,5 @@
 """
-Steps 3 + 4: clean up and toon-ify a generated .glb in Blender (headless).
+Steps 3 + 4: clean up and simplify the materials of a generated .glb in Blender (headless).
 
   blender -b -P blender_cleanup.py -- in.glb out.glb --tris 15000 --pivot base
 
@@ -7,7 +7,7 @@ Steps 3 + 4: clean up and toon-ify a generated .glb in Blender (headless).
 - recalculates normals, removes doubles
 - moves the origin (base | center | floor-front | spine-left)
 - strips PBR: keeps only base colour (texture or flat), metallic 0, roughness 1,
-  no normal/ORM maps, because lighting comes from the runtime toon shader
+  no normal/ORM maps (smaller files; the scene supplies lighting and reflections)
 - merges materials that share the same base-colour image or colour
 """
 import sys
@@ -65,7 +65,7 @@ bpy.context.scene.cursor.location = target
 bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 obj.location = (0, 0, 0)
 
-# toon-ify materials
+# simplify materials
 seen = {}
 for slot in obj.material_slots:
     mat = slot.material

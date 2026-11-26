@@ -1,33 +1,122 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import gsap from 'gsap'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import * as THREE from 'three'
 import { getBookTimeline } from '../animation/getBookTimeline'
-import { CAMERA, OUTLINE_HOVER_PX, PALETTE } from '../config'
+import { CAMERA, PALETTE } from '../config'
+import type { Book } from '../data/books'
 import { useStore } from '../state/store'
 import { cameraPose } from './camera'
 import type { Slot } from './layout'
-import { Ink } from './Outline'
-import { blankTexture, coverTexture, pageTexture, spineTexture } from './textures'
-import { toon } from './ToonMaterial'
+import { mat } from './Materials'
+import { blankTexture, coverTexture, pageEdgeTexture, pageTexture, spineTexture } from './textures'
 
 const isTap = (e: ThreeEvent<MouseEvent>) => e.delta < 8
 const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn) : setTimeout(fn, 1))
 
-/** A closed book standing on the shelf. One box: spine texture faces the camera. */
+// Book construction, in metres
+const BOARD = 0.0035 // cover board thickness
+const OVERHANG = 0.003 // covers stick out past the pages
+const LEFT_SHARE = 0.42 // share of the page block that lies on the left when open
+const DIP = 0.0022 // how far a page curves down into the gutter
+const LIFT = DIP + 0.0005 // pages float this far above their stack so the dip never sinks into it
+
+/**
+ * All the measurements of one book, in the "rig" frame: the spine runs along
+ * y at x = 0, pages extend to +x (fore-edge), the front cover faces +z.
+ */
+function dims(book: Book) {
+  const W = book.depth
+  const H = book.height
+  const T = book.thickness
+  const pagesT = T - 2 * BOARD
+  const left = pagesT * LEFT_SHARE
+  const right = pagesT - left
+  const pageW = W - OVERHANG - 0.0015
+  return { W, H, T, pagesT, left, right, pageW, pageH: H - 2 * OVERHANG, pageX: 0.0015 + pageW / 2, hingeZ: -T / 2 + BOARD + right }
+}
+
+const edgeMats = () => {
+  const paper = mat(PALETTE.paper, 'paper')
+  // +x fore-edge, -x spine side, ±y head/tail, ±z page faces
+  return [mat('#ffffff', 'paper', pageEdgeTexture()), paper, mat('#ffffff', 'paper', pageEdgeTexture(true)), mat('#ffffff', 'paper', pageEdgeTexture(true)), paper, paper]
+}
+
+function useBookMaterials(book: Book) {
+  return useMemo(() => {
+    const cloth = mat(book.spineColor, 'cloth')
+    const spineMap = spineTexture(book)
+    const spine = new THREE.MeshStandardMaterial({ map: spineMap, roughness: 0.9 })
+    const spineGlow = new THREE.MeshStandardMaterial({ map: spineMap, roughness: 0.9, emissive: PALETTE.gold, emissiveIntensity: 0.22 })
+    const endpaper = mat('#e9dcc0', 'paper')
+    return { cloth, spine, spineGlow, endpaper, edges: edgeMats(), board: [cloth, cloth, cloth, cloth, cloth, endpaper] }
+  }, [book])
+}
+
+/**
+ * The physical book: two cover boards that overhang a page block, and a
+ * rounded cloth spine. `split` divides the page block so the rig can open it
+ * to a spread (left stack + front cover swing on the hinge).
+ */
+function BookBody({
+  book,
+  split,
+  glow,
+  hinge,
+  spine,
+  hingeChildren,
+  children,
+}: {
+  book: Book
+  split?: boolean
+  glow?: boolean
+  hinge?: RefObject<THREE.Group | null>
+  spine?: RefObject<THREE.Mesh | null>
+  hingeChildren?: ReactNode
+  children?: ReactNode
+}) {
+  const d = dims(book)
+  const m = useBookMaterials(book)
+  const spineGeom = useMemo(() => new THREE.CylinderGeometry(d.T / 2, d.T / 2, d.H, 32, 1, false, Math.PI, Math.PI), [d.T, d.H])
+  const front = (
+    <mesh position={[d.W / 2, 0, split ? d.left + BOARD / 2 : d.T / 2 - BOARD / 2]} material={m.board}>
+      <boxGeometry args={[d.W, d.H, BOARD]} />
+    </mesh>
+  )
+  return (
+    <group>
+      <mesh ref={spine} geometry={spineGeom} material={[glow ? m.spineGlow : m.spine, m.cloth, m.cloth]} scale={[0.42, 1, 1]} />
+      <mesh position={[d.W / 2, 0, -d.T / 2 + BOARD / 2]} material={[m.cloth, m.cloth, m.cloth, m.cloth, m.endpaper, m.cloth]}>
+        <boxGeometry args={[d.W, d.H, BOARD]} />
+      </mesh>
+      <mesh position={[d.pageX, 0, split ? -d.T / 2 + BOARD + d.right / 2 : 0]} material={m.edges}>
+        <boxGeometry args={[d.pageW, d.pageH, split ? d.right : d.pagesT]} />
+      </mesh>
+      {split ? (
+        <group ref={hinge} position={[0, 0, d.hingeZ]}>
+          <mesh position={[d.pageX, 0, d.left / 2]} material={m.edges}>
+            <boxGeometry args={[d.pageW, d.pageH, d.left]} />
+          </mesh>
+          {front}
+          {hingeChildren}
+        </group>
+      ) : (
+        front
+      )}
+      {children}
+    </group>
+  )
+}
+
+/** A closed book standing on the shelf, spine to the camera. */
 export function ShelfBook({ slot }: { slot: Slot }) {
   const { book } = slot
   const focused = useStore((s) => s.focusedId === book.id)
   const hidden = useStore((s) => s.activeId === book.id && s.mode !== 'fullscreen')
   const gl = useThree((s) => s.gl)
   const slide = useRef<THREE.Group>(null)
-  const materials = useMemo(() => {
-    const body = toon(book.spineColor)
-    const paper = toon(PALETTE.paper)
-    return [body, body, paper, paper, toon('#ffffff', spineTexture(book)), paper] // +x -x +y -y +z(spine) -z
-  }, [book])
 
-  // Warm up what the get-the-book animation will need while the user is still
+  // Warm up what the get-the-book animation needs while the user is still
   // hovering, so the click never waits on canvas drawing or texture upload.
   useEffect(() => {
     if (!focused) return
@@ -39,42 +128,53 @@ export function ShelfBook({ slot }: { slot: Slot }) {
   useFrame((_, dt) => {
     const g = slide.current
     if (!g) return
-    const target = focused ? 0.022 : 0
-    if (Math.abs(g.position.z - target) > 1e-5) g.position.z = THREE.MathUtils.damp(g.position.z, target, 10, dt)
+    const target = focused ? 0.03 : 0
+    if (Math.abs(g.position.z - target) > 1e-5) g.position.z = THREE.MathUtils.damp(g.position.z, target, 9, dt)
   })
 
   return (
     <group position={[slot.x, slot.y, slot.z]} rotation={[0, 0, slot.tilt]} visible={!hidden}>
-      <group ref={slide}>
-        <mesh
-          position={[0, book.height / 2, -book.depth / 2]}
-          material={materials}
-          onPointerOver={(e) => {
-            e.stopPropagation()
-            if (e.pointerType === 'mouse' && useStore.getState().mode === 'shelf') useStore.getState().focus(book.id)
-          }}
-          onClick={(e) => {
-            e.stopPropagation()
-            if (isTap(e)) useStore.getState().select(book.id)
-          }}
-        >
-          <boxGeometry args={[book.thickness, book.height, book.depth]} />
-          {focused ? <Ink px={OUTLINE_HOVER_PX} color={PALETTE.accent} /> : <Ink />}
-        </mesh>
+      <group
+        ref={slide}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          if (e.pointerType === 'mouse' && useStore.getState().mode === 'shelf') useStore.getState().focus(book.id)
+        }}
+        onClick={(e) => {
+          e.stopPropagation()
+          if (isTap(e)) useStore.getState().select(book.id)
+        }}
+      >
+        <group position={[0, book.height / 2, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <BookBody book={book} glow={focused} />
+        </group>
       </group>
     </group>
   )
 }
 
+/** Page surface that dips into the gutter. `gutterAtEnd`: the spine is at u = 1 (left-hand page). */
+function pageGeometry(w: number, h: number, gutterAtEnd: boolean) {
+  const g = new THREE.PlaneGeometry(w, h, 24, 1)
+  const p = g.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / w + 0.5
+    const fromGutter = gutterAtEnd ? 1 - u : u
+    p.setZ(i, -DIP * Math.pow(1 - fromGutter, 5))
+  }
+  g.computeVertexNormals()
+  return g
+}
+
 /** A page bent along a curl as it turns. p: 0 = lying on the right, 1 = on the left. */
 function FlipPage({ w, h, state, front, back }: { w: number; h: number; state: { p: number }; front: THREE.Material; back: THREE.Material }) {
-  const n = 18
+  const n = 20
   // back face shares the vertices but mirrors u, so one texture per page serves both sides
   const { geom, mirrored } = useMemo(() => {
     const g = new THREE.PlaneGeometry(w, h, n, 1).translate(w / 2, 0, 0)
     const m = new THREE.BufferGeometry()
     m.setAttribute('position', g.attributes.position)
-    m.setAttribute('normal', g.attributes.normal) // keeps the same shader variant as other planes
+    m.setAttribute('normal', g.attributes.normal) // also keeps the same shader variant as other planes
     const uv = (g.attributes.uv.array as Float32Array).slice()
     for (let i = 0; i < uv.length; i += 2) uv[i] = 1 - uv[i]
     m.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
@@ -104,6 +204,7 @@ function FlipPage({ w, h, state, front, back }: { w: number; h: number; state: {
       pos.setXYZ(i, pts[k], pos.getY(i), pts[k + 1])
     }
     pos.needsUpdate = true
+    geom.computeVertexNormals() // shading follows the curl
   })
   return (
     <group ref={group} visible={false}>
@@ -113,18 +214,18 @@ function FlipPage({ w, h, state, front, back }: { w: number; h: number; state: {
   )
 }
 
-const basic = (map: THREE.Texture, side: THREE.Side = THREE.FrontSide) => new THREE.MeshBasicMaterial({ map, side })
+/** Paper that is lit like everything else but never goes too dark to read. */
+export const pageMaterial = (map: THREE.Texture, side: THREE.Side = THREE.FrontSide) =>
+  new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.28, roughness: 0.95, side })
 
-/** The book you are holding: covers, spine, page block, hinge and turning pages. */
+/** The book you are holding: the same body, opened on its hinge, with real pages and page turns. */
 export function BookRig({ slot }: { slot: Slot }) {
   const { book } = slot
-  const W = book.depth
-  const H = book.height
-  const T = book.thickness
-  const c = 0.004 // cover board thickness
+  const d = dims(book)
   const outer = useRef<THREE.Group>(null!)
   const inner = useRef<THREE.Group>(null!)
-  const hinge = useRef<THREE.Group>(null!)
+  const hinge = useRef<THREE.Group>(null)
+  const spine = useRef<THREE.Mesh>(null)
   const fans = useRef([{ p: 0 }, { p: 0 }, { p: 0 }])
   const flip = useRef({ p: 0 })
   const tl = useRef<gsap.core.Timeline | null>(null)
@@ -138,36 +239,29 @@ export function BookRig({ slot }: { slot: Slot }) {
   const [faces, setFaces] = useState<[number, number]>([page + 1, page + 2])
   const shown = useRef(page)
 
-  const mats = useMemo(() => {
-    const body = toon(book.spineColor)
-    const paper = toon(PALETTE.paper)
-    return {
-      body,
-      paper,
-      spine: [body, toon('#ffffff', spineTexture(book)), body, body, body, body], // -x faces the camera on the shelf
-      cover: [body, body, body, body, toon('#ffffff', coverTexture(book)), paper],
-    }
-  }, [book])
+  const coverArt = useMemo(() => mat('#ffffff', 'cloth', coverTexture(book)), [book])
+  const geoms = useMemo(() => ({ right: pageGeometry(d.pageW, d.pageH, false), left: pageGeometry(d.pageW, d.pageH, true) }), [d.pageW, d.pageH])
 
   // Page materials live for the whole rig; only their .map changes, so a page
   // turn never creates a material or compiles a shader.
   const pageMats = useMemo(
     () => ({
-      left: basic(pageTexture(book, left)),
-      right: basic(pageTexture(book, right)),
-      flipFront: basic(blankTexture()),
-      flipBack: basic(blankTexture(), THREE.BackSide),
-      fanFront: basic(blankTexture()),
-      fanBack: basic(blankTexture(), THREE.BackSide),
+      left: pageMaterial(pageTexture(book, left)),
+      right: pageMaterial(pageTexture(book, right)),
+      flipFront: pageMaterial(blankTexture()),
+      flipBack: pageMaterial(blankTexture(), THREE.BackSide),
+      fanFront: pageMaterial(blankTexture()),
+      fanBack: pageMaterial(blankTexture(), THREE.BackSide),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [book],
   )
   useLayoutEffect(() => {
-    pageMats.left.map = pageTexture(book, left)
-    pageMats.right.map = pageTexture(book, right)
-    pageMats.flipFront.map = pageTexture(book, faces[0])
-    pageMats.flipBack.map = pageTexture(book, faces[1])
+    const set = (m: THREE.MeshStandardMaterial, t: THREE.Texture) => (m.map = m.emissiveMap = t)
+    set(pageMats.left, pageTexture(book, left))
+    set(pageMats.right, pageTexture(book, right))
+    set(pageMats.flipFront, pageTexture(book, faces[0]))
+    set(pageMats.flipBack, pageTexture(book, faces[1]))
   }, [book, left, right, faces, pageMats])
   useEffect(() => () => Object.values(pageMats).forEach((m) => m.dispose()), [pageMats])
 
@@ -186,11 +280,12 @@ export function BookRig({ slot }: { slot: Slot }) {
     const { railX, railY } = useStore.getState()
     const cam = cameraPose(aspect, railX, railY)
     const vh = 2 * Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2))
-    const d = Math.max(H / (0.72 * vh), (2 * W) / (0.88 * vh * aspect))
+    const dist = Math.max(d.H / (0.64 * vh), (2 * d.W) / (0.84 * vh * aspect))
     const timeline = getBookTimeline(
-      { outer: outer.current, inner: inner.current, hinge: hinge.current, fans: fans.current },
-      { x: slot.x, y: slot.y, z: slot.z + 0.022, tilt: slot.tilt },
-      { x: cam.x, y: cam.y - H / 2 - 0.01, z: cam.z - d },
+      { outer: outer.current, inner: inner.current, hinge: hinge.current!, spine: spine.current!, fans: fans.current },
+      { x: slot.x, y: slot.y, z: slot.z + 0.03, tilt: slot.tilt },
+      // tilted back like a book held in your lap, so the page edges and boards show
+      { x: cam.x, y: cam.y - d.H / 2 - 0.035, z: cam.z - dist, tilt: -0.24 },
       (speedLines) => useStore.setState({ speedLines }),
     )
     timeline.eventCallback('onComplete', () => useStore.getState().finishOpening())
@@ -224,7 +319,7 @@ export function BookRig({ slot }: { slot: Slot }) {
     flip.current.p = fwd ? 0 : 1
     flipTween.current = gsap.to(flip.current, {
       p: fwd ? 1 : 0,
-      duration: 0.8,
+      duration: 0.85,
       ease: 'power2.inOut',
       onComplete: () => (fwd ? setLeft(to) : setRight(to + 1)),
     })
@@ -237,37 +332,31 @@ export function BookRig({ slot }: { slot: Slot }) {
 
   return (
     <group ref={outer}>
-      <group ref={inner} position={[0, H / 2, 0]}>
-        <mesh position={[-c / 2, 0, 0]} material={mats.spine}>
-          <boxGeometry args={[c, H, T]} />
-          <Ink />
-        </mesh>
-        <mesh position={[W / 2, 0, -T / 2 + c / 2]} material={mats.body}>
-          <boxGeometry args={[W, H, c]} />
-          <Ink />
-        </mesh>
-        <mesh position={[W / 2, 0, 0]} material={mats.paper}>
-          <boxGeometry args={[W - 0.006, H - 0.008, T - 2 * c]} />
-          <Ink />
-        </mesh>
-        <mesh position={[W / 2, 0, T / 2 - c + 0.0006]} material={pageMats.right} onClick={turn(1)}>
-          <planeGeometry args={[W - 0.006, H - 0.008]} />
-        </mesh>
-        <group ref={hinge} position={[0, 0, T / 2 - c]}>
-          <mesh position={[W / 2, 0, c / 2]} material={mats.cover}>
-            <boxGeometry args={[W, H, c]} />
-            <Ink />
-          </mesh>
-          <mesh position={[W / 2, 0, -0.0006]} rotation={[0, Math.PI, 0]} material={pageMats.left} onClick={turn(-1)}>
-            <planeGeometry args={[W - 0.006, H - 0.008]} />
-          </mesh>
-        </group>
-        <group position={[0, 0, T / 2 - c + 0.0012]}>
-          <FlipPage w={W - 0.006} h={H - 0.008} state={flip.current} front={pageMats.flipFront} back={pageMats.flipBack} />
-          {fans.current.map((f, i) => (
-            <FlipPage key={i} w={W - 0.006} h={H - 0.008} state={f} front={pageMats.fanFront} back={pageMats.fanBack} />
-          ))}
-        </group>
+      <group ref={inner} position={[0, d.H / 2, 0]}>
+        <BookBody
+          book={book}
+          split
+          hinge={hinge}
+          spine={spine}
+          hingeChildren={
+            <>
+              {/* cover art sits on the front board */}
+              <mesh position={[d.W / 2 + 0.0002, 0, d.left + BOARD + 0.0002]} material={coverArt}>
+                <planeGeometry args={[d.W - 0.002, d.H - 0.002]} />
+              </mesh>
+              {/* left-hand page: faces the right page while closed, faces up once open */}
+              <mesh position={[d.pageX, 0, -LIFT]} rotation={[0, Math.PI, 0]} geometry={geoms.left} material={pageMats.left} onClick={turn(-1)} />
+            </>
+          }
+        >
+          <mesh position={[d.pageX, 0, d.hingeZ + LIFT]} geometry={geoms.right} material={pageMats.right} onClick={turn(1)} />
+          <group position={[0.0015, 0, d.hingeZ + LIFT + 0.0006]}>
+            <FlipPage w={d.pageW} h={d.pageH} state={flip.current} front={pageMats.flipFront} back={pageMats.flipBack} />
+            {fans.current.map((f, i) => (
+              <FlipPage key={i} w={d.pageW} h={d.pageH} state={f} front={pageMats.fanFront} back={pageMats.fanBack} />
+            ))}
+          </group>
+        </BookBody>
       </group>
     </group>
   )

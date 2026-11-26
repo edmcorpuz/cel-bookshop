@@ -1,8 +1,5 @@
 import { useGLTF } from '@react-three/drei'
 import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
-import * as THREE from 'three'
-import { Ink } from './Outline'
-import { toonify } from './ToonMaterial'
 
 /** Entry in /public/models/models.json. `file: null` means "use the procedural fallback". */
 export interface ModelEntry {
@@ -21,28 +18,8 @@ const loadManifest = () =>
 
 function GLBModel({ url, scale }: { url: string; scale: number }) {
   const { scene } = useGLTF(url)
-  // flatten to world-space meshes so each gets toon + an ink hull
-  const meshes = useMemo(() => {
-    scene.updateMatrixWorld(true)
-    const out: THREE.Mesh[] = []
-    scene.traverse((o) => (o as THREE.Mesh).isMesh && out.push(o as THREE.Mesh))
-    return out
-  }, [scene])
-  return (
-    <group scale={scale}>
-      {meshes.map((m) => (
-        <mesh
-          key={m.uuid}
-          geometry={m.geometry}
-          material={Array.isArray(m.material) ? m.material.map(toonify) : toonify(m.material)}
-          matrixAutoUpdate={false}
-          matrix={m.matrixWorld}
-        >
-          <Ink />
-        </mesh>
-      ))}
-    </group>
-  )
+  const clone = useMemo(() => scene.clone(true), [scene])
+  return <primitive object={clone} scale={scale} />
 }
 
 class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {

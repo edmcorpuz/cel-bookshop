@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import { PALETTE } from '../config'
 import type { Book } from '../data/books'
+import { rng } from '../data/rng'
 
 const cache = new Map<string, THREE.CanvasTexture>()
 const DISPLAY = '"Space Grotesk", "Arial Black", sans-serif'
 const BODY = 'Georgia, "Times New Roman", serif'
 
-function canvasTexture(key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+function canvasTexture(key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat = false) {
   let t = cache.get(key)
   if (t) return t
   const canvas = document.createElement('canvas')
@@ -15,7 +16,8 @@ function canvasTexture(key: string, w: number, h: number, draw: (c: CanvasRender
   draw(canvas.getContext('2d')!)
   t = new THREE.CanvasTexture(canvas)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 4
+  t.anisotropy = 8
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping
   cache.set(key, t)
   return t
 }
@@ -24,7 +26,8 @@ const isLight = (hex: string) => {
   const c = new THREE.Color(hex) // linear RGB
   return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.3
 }
-const inkOn = (hex: string) => (isLight(hex) ? PALETTE.ink : PALETTE.paper)
+const inkOn = (hex: string) => (isLight(hex) ? PALETTE.ink : '#f3e2b0')
+const shade = (hex: string, k: number) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString()
 
 function wrap(c: CanvasRenderingContext2D, text: string, maxW: number) {
   const lines: string[] = []
@@ -40,59 +43,67 @@ function wrap(c: CanvasRenderingContext2D, text: string, maxW: number) {
   return lines
 }
 
+/** fine cloth weave so covers don't read as flat plastic */
+function weave(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
+  const r = rng(seed)
+  for (let i = 0; i < (w * h) / 60; i++) {
+    c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.045)'
+    c.fillRect(r() * w, r() * h, 1 + r() * 2, 1)
+  }
+}
+
+/** Wraps around the rounded spine: u = across the spine, v = along it. */
 export function spineTexture(book: Book) {
-  return canvasTexture(`spine:${book.id}`, 64, 448, (c) => {
+  return canvasTexture(`spine:${book.id}`, 160, 896, (c) => {
     c.fillStyle = book.spineColor
-    c.fillRect(0, 0, 64, 448)
+    c.fillRect(0, 0, 160, 896)
+    weave(c, 160, 896, book.id.length * 31 + book.title.length)
     const fg = inkOn(book.spineColor)
     c.fillStyle = fg
-    c.fillRect(0, 28, 64, 5)
-    c.fillRect(0, 415, 64, 5)
+    for (const y of [52, 66, 830, 844]) c.fillRect(18, y, 124, 4)
     c.save()
-    c.translate(32, 224)
+    c.translate(80, 448)
     c.rotate(Math.PI / 2)
-    let size = 30
+    let size = 54
     c.font = `700 ${size}px ${DISPLAY}`
     const title = book.title.toUpperCase()
-    while (c.measureText(title).width > 340 && size > 14) c.font = `700 ${--size}px ${DISPLAY}`
+    while (c.measureText(title).width > 680 && size > 24) c.font = `700 ${--size}px ${DISPLAY}`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillText(title, 0, 2)
+    c.fillText(title, 0, 3)
     c.restore()
   })
 }
 
 export function coverTexture(book: Book) {
-  return canvasTexture(`cover:${book.id}`, 512, 704, (c) => {
+  return canvasTexture(`cover:${book.id}`, 768, 1056, (c) => {
     const fg = inkOn(book.spineColor)
     c.fillStyle = book.spineColor
-    c.fillRect(0, 0, 512, 704)
-    // halftone corner, the comic-book touch
-    c.fillStyle = 'rgba(0,0,0,0.18)'
-    for (let y = 0; y < 260; y += 16)
-      for (let x = 0; x < 260; x += 16) {
-        const r = Math.max(0, 6 - (x + y) / 60)
-        c.beginPath()
-        c.arc(512 - x, 704 - y, r, 0, Math.PI * 2)
-        c.fill()
-      }
+    c.fillRect(0, 0, 768, 1056)
+    weave(c, 768, 1056, book.title.length * 17)
+    // hinge groove near the spine
+    c.fillStyle = shade(book.spineColor, 0.75)
+    c.fillRect(0, 0, 26, 1056)
     c.strokeStyle = fg
-    c.lineWidth = 6
-    c.strokeRect(28, 28, 456, 648)
+    c.globalAlpha = 0.9
+    c.lineWidth = 5
+    c.strokeRect(70, 60, 640, 936)
     c.lineWidth = 2
-    c.strokeRect(42, 42, 428, 620)
+    c.strokeRect(86, 76, 608, 904)
+    c.globalAlpha = 1
     c.fillStyle = fg
     c.textAlign = 'center'
-    c.font = `700 58px ${DISPLAY}`
-    const lines = wrap(c, book.title.toUpperCase(), 380)
-    lines.forEach((l, i) => c.fillText(l, 256, 200 + i * 68 - (lines.length - 1) * 30))
-    c.font = `italic 28px ${BODY}`
-    c.fillText(book.author, 256, 600)
+    c.font = `700 78px ${DISPLAY}`
+    const lines = wrap(c, book.title.toUpperCase(), 540)
+    lines.forEach((l, i) => c.fillText(l, 390, 330 + i * 90 - (lines.length - 1) * 40))
+    c.fillRect(350, 560, 80, 4)
+    c.font = `italic 38px ${BODY}`
+    c.fillText(book.author, 390, 880)
   })
 }
 
-const PAGE_W = 512
-const PAGE_H = 704
+const PAGE_W = 768
+const PAGE_H = 1056
 
 export const blankTexture = () =>
   canvasTexture('blank', 8, 8, (c) => {
@@ -106,25 +117,128 @@ export function pageTexture(book: Book, index: number) {
   return canvasTexture(`page:${book.id}:${index}`, PAGE_W, PAGE_H, (c) => {
     c.fillStyle = PALETTE.paper
     c.fillRect(0, 0, PAGE_W, PAGE_H)
+    // soft shadow where the page curves into the spine: right edge on left-hand (even) pages
+    const gutterRight = index % 2 === 0
+    const g = c.createLinearGradient(gutterRight ? PAGE_W : 0, 0, gutterRight ? PAGE_W - 120 : 120, 0)
+    g.addColorStop(0, 'rgba(90,70,40,0.32)')
+    g.addColorStop(0.35, 'rgba(90,70,40,0.1)')
+    g.addColorStop(1, 'rgba(90,70,40,0)')
+    c.fillStyle = g
+    c.fillRect(0, 0, PAGE_W, PAGE_H)
     c.fillStyle = PALETTE.ink
     c.textAlign = 'center'
     if (index === 0) {
-      c.font = `700 42px ${DISPLAY}`
-      wrap(c, book.title.toUpperCase(), 400).forEach((l, i) => c.fillText(l, PAGE_W / 2, 230 + i * 52))
-      c.font = `italic 26px ${BODY}`
-      c.fillText(book.author, PAGE_W / 2, 440)
+      c.font = `700 62px ${DISPLAY}`
+      wrap(c, book.title.toUpperCase(), 600).forEach((l, i) => c.fillText(l, PAGE_W / 2, 345 + i * 76))
+      c.font = `italic 38px ${BODY}`
+      c.fillText(book.author, PAGE_W / 2, 660)
       c.fillStyle = PALETTE.gold
-      c.fillRect(PAGE_W / 2 - 40, 470, 80, 6)
-      c.fillStyle = PALETTE.ink
-      c.font = `600 16px ${DISPLAY}`
-      c.fillText("DAN'S BOOK NOOK", PAGE_W / 2, PAGE_H - 50)
+      c.fillRect(PAGE_W / 2 - 60, 705, 120, 8)
+      c.fillStyle = '#5b5345'
+      c.font = `600 22px ${DISPLAY}`
+      c.fillText("DAN'S BOOK NOOK", PAGE_W / 2, PAGE_H - 70)
       return
     }
-    c.font = `24px ${BODY}`
+    c.font = `36px ${BODY}`
     c.textAlign = 'left'
-    wrap(c, book.pages[index], PAGE_W - 110).forEach((l, i) => c.fillText(l, 55, 80 + i * 36))
+    wrap(c, book.pages[index], PAGE_W - 170).forEach((l, i) => c.fillText(l, 85, 130 + i * 54))
     c.textAlign = 'center'
-    c.font = `20px ${BODY}`
-    c.fillText(String(index), PAGE_W / 2, PAGE_H - 36)
+    c.fillStyle = '#5b5345'
+    c.font = `28px ${BODY}`
+    c.fillText(String(index), PAGE_W / 2, PAGE_H - 56)
   })
 }
+
+/** Stacked page edges: fine lines that vary along u. `alongV` rotates them for faces mapped the other way. */
+export function pageEdgeTexture(alongV = false) {
+  const base = canvasTexture('edges', 512, 8, (c) => {
+    c.fillStyle = '#efe5cc'
+    c.fillRect(0, 0, 512, 8)
+    const r = rng(3)
+    for (let x = 0; x < 512; x += 2 + r() * 3) {
+      c.fillStyle = `rgba(120,100,70,${0.12 + r() * 0.18})`
+      c.fillRect(x, 0, 1, 8)
+    }
+  })
+  if (!alongV) return base
+  let t = cache.get('edges:v')
+  if (!t) {
+    t = base.clone()
+    t.center.set(0.5, 0.5)
+    t.rotation = Math.PI / 2
+    cache.set('edges:v', t)
+  }
+  return t
+}
+
+export const wallpaperTexture = () =>
+  canvasTexture(
+    'wallpaper',
+    256,
+    256,
+    (c) => {
+      c.fillStyle = PALETTE.wall
+      c.fillRect(0, 0, 256, 256)
+      c.fillStyle = 'rgba(255,255,255,0.045)'
+      for (let x = 0; x < 256; x += 32) c.fillRect(x, 0, 12, 256)
+      c.fillStyle = 'rgba(245,197,24,0.09)'
+      for (let y = 16; y < 256; y += 64)
+        for (let x = 22; x < 256; x += 32) {
+          c.beginPath()
+          c.arc(x, y + ((x / 32) % 2) * 32, 3, 0, Math.PI * 2)
+          c.fill()
+        }
+    },
+    true,
+  )
+
+export const floorTexture = () =>
+  canvasTexture(
+    'floor',
+    512,
+    512,
+    (c) => {
+      const r = rng(11)
+      for (let row = 0; row < 8; row++) {
+        let x = -r() * 200
+        while (x < 512) {
+          const len = 180 + r() * 220
+          c.fillStyle = shade(PALETTE.floor, 0.85 + r() * 0.3)
+          c.fillRect(x, row * 64, len, 64)
+          c.strokeStyle = 'rgba(0,0,0,0.35)'
+          c.lineWidth = 2
+          c.strokeRect(x, row * 64, len, 64)
+          c.strokeStyle = 'rgba(255,220,170,0.06)'
+          for (let g = 0; g < 5; g++) {
+            c.beginPath()
+            c.moveTo(x, row * 64 + 8 + g * 11 + r() * 4)
+            c.bezierCurveTo(x + len / 3, row * 64 + 6 + g * 12, x + (2 * len) / 3, row * 64 + 12 + g * 10, x + len, row * 64 + 8 + g * 11)
+            c.stroke()
+          }
+          x += len
+        }
+      }
+    },
+    true,
+  )
+
+export const rugTexture = () =>
+  canvasTexture('rug', 512, 512, (c) => {
+    c.fillStyle = '#22335e'
+    c.fillRect(0, 0, 512, 512)
+    c.strokeStyle = PALETTE.gold
+    c.lineWidth = 10
+    c.strokeRect(30, 30, 452, 452)
+    c.lineWidth = 3
+    c.strokeRect(54, 54, 404, 404)
+    c.fillStyle = 'rgba(245,197,24,0.55)'
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 6; j++) {
+        c.save()
+        c.translate(108 + i * 60, 108 + j * 60)
+        c.rotate(Math.PI / 4)
+        c.fillRect(-9, -9, 18, 18)
+        c.restore()
+      }
+    weave(c, 512, 512, 5)
+  })

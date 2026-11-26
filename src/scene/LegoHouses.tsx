@@ -3,13 +3,12 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { PALETTE, SHELF, SHELF_TOP } from '../config'
 import { ModelSlot } from './ModelSlot'
-import { Ink } from './Outline'
-import { toon } from './ToonMaterial'
+import { mat } from './Materials'
 
 // LEGO proportions, scaled up ~2.4x so the detail reads from the aisle
 const P = 0.019 // stud pitch
 const PLATE = P * 0.4 // plate height; a brick is 3 plates
-const GAP = 0.0006 // seam between parts
+const GAP = 0.0009 // seam between parts: reads as a thin shadow line
 
 const C = {
   base: '#5f6a5a',
@@ -260,9 +259,9 @@ const wedge = (() => {
   g.computeVertexNormals()
   return g
 })()
-const cylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, 18)
-const stud = new THREE.CylinderGeometry(0.3, 0.3, 0.22, 12)
-const white = toon('#ffffff')
+const cylinder = new THREE.CylinderGeometry(0.5, 0.5, 1, 28)
+const stud = new THREE.CylinderGeometry(0.3, 0.3, 0.22, 20)
+const white = mat('#ffffff', 'plastic')
 const litMat = new THREE.MeshBasicMaterial({ color: '#ffffff' })
 const DIR_ANGLE: Record<Dir, number> = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 }
 
@@ -293,7 +292,6 @@ function Instanced({ count, geometry, material, fill }: { count: number; geometr
   if (!count) return null
   return (
     <instancedMesh ref={ref} args={[geometry, material, count]}>
-      <Ink />
     </instancedMesh>
   )
 }
@@ -320,30 +318,26 @@ function Minifig({ fig }: { fig: Fig }) {
   return (
     <group scale={1.4}>
       {[-0.0045, 0.0045].map((x) => (
-        <mesh key={x} position={[x, 0.008, 0]} material={toon(fig.legs)}>
+        <mesh key={x} position={[x, 0.008, 0]} material={mat(fig.legs, 'plastic')}>
           <boxGeometry args={[0.0085, 0.016, 0.009]} />
-          <Ink px={1.5} />
         </mesh>
       ))}
-      <mesh position={[0, 0.0225, 0]} material={toon(fig.torso)}>
+      <mesh position={[0, 0.0225, 0]} material={mat(fig.torso, 'plastic')}>
         <boxGeometry args={[0.018, 0.013, 0.01]} />
-        <Ink px={1.5} />
       </mesh>
-      <mesh position={[0, 0.036, 0]} material={toon(C.yellow)}>
+      <mesh position={[0, 0.036, 0]} material={mat(C.yellow, 'plastic')}>
         <cylinderGeometry args={[0.0055, 0.0055, 0.011, 16]} />
-        <Ink px={1.5} />
       </mesh>
       {fig.hat && (
-        <mesh position={[0, 0.044, 0]} material={toon(fig.hat)}>
+        <mesh position={[0, 0.044, 0]} material={mat(fig.hat, 'plastic')}>
           <cylinderGeometry args={[0.0062, 0.0062, 0.005, 16]} />
-          <Ink px={1.5} />
         </mesh>
       )}
     </group>
   )
 }
 
-/** One model: instanced bricks/tiles, slopes, rounds, studs and lit windows (~5 draw calls + outlines). */
+/** One model: instanced bricks/tiles, slopes, rounds, studs and lit windows (~5 draw calls). */
 function LegoModel({ make }: { make: () => Model }) {
   const model = useMemo(make, [make])
   const { groups, studs, cx, cz } = useMemo(() => {
@@ -406,7 +400,7 @@ function LegoModel({ make }: { make: () => Model }) {
       <Instanced count={groups.lit.length} geometry={box} material={litMat} fill={fills.lit} />
       <Instanced count={studs.length} geometry={stud} material={white} fill={fills.stud} />
       {sign && signMap && (
-        <mesh position={at(sign.x + sign.w / 2, sign.y + sign.h / 2, sign.z - 0.02)} material={toon('#ffffff', signMap)}>
+        <mesh position={at(sign.x + sign.w / 2, sign.y + sign.h / 2, sign.z - 0.02)} material={mat('#ffffff', 'plastic', signMap)}>
           <planeGeometry args={[sign.w * P, sign.h * PLATE]} />
         </mesh>
       )}

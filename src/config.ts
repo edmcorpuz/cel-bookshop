@@ -19,13 +19,9 @@ export const CONTACT = {
   site: 'https://dbmgjobs.online',
 }
 
-/** Ink outline width in CSS pixels (multiplied by device pixel ratio). */
-export const OUTLINE_PX = 2
-export const OUTLINE_HOVER_PX = 3.5
-
 /** DBMG brand: deep navy + gold, warm wood for the nook itself. */
 export const PALETTE = {
-  ink: '#0b1022', // outlines: navy-black, softer than pure black
+  ink: '#0b1022', // text on paper: navy-black
   navy: '#050a18',
   navyMid: '#0f1b36',
   wall: '#1a2a52',

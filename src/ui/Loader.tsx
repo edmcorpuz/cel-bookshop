@@ -1,4 +1,4 @@
-/** Cel-shaded loading screen: a little book flipping its pages. Same markup as index.html's pre-JS loader. */
+/** Loading screen: a little book flipping its pages. Same markup as index.html's pre-JS loader. */
 export function Loader() {
   return (
     <div className="loader" role="status" aria-label="Loading the bookshop">

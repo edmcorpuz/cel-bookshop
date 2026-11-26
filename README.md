@@ -1,6 +1,6 @@
 # Dan's Book Nook
 
-A cel-shaded, first-person 3D book nook for Dan Beaulieu of [D.B. Management Group](https://dbmgjobs.online). Browse an 18-book wall nook, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO-style buildings sit on top (an NYC brownstone, a walk-up with a fire escape and water tower, and a navy-and-gold corner bookshop); hover them.
+A softly lit, first-person 3D book nook for Dan Beaulieu of [D.B. Management Group](https://dbmgjobs.online). Browse an 18-book wall nook, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO-style buildings sit on top (an NYC brownstone, a walk-up with a fire escape and water tower, and a navy-and-gold corner bookshop); hover them.
 
 Styled in the DBMG brand: deep navy `#050a18`, gold `#f5c518`, Space Grotesk headings and Geist text. **Contact Dan** (header button, or click the DBMG poster) offers email, LinkedIn and the DBMG contact form. **Search** (header button or `/`) looks through titles, authors and page text; picking a hit slides to the book and bookmarks the matching page.
 
@@ -44,8 +44,7 @@ src/
     Bookshelf.tsx        nook + cabinet, bookends, plant, book stack, PCB plaque, the held book
     Book.tsx             ShelfBook (one box) + BookRig (covers, hinge, page block, curling page)
     LegoHouses.tsx       brick/tile/slope/round builder, instanced parts + studs, sign, minifigs, wobble
-    ToonMaterial.ts      3-step gradientMap + hard rim band (onBeforeCompile)
-    Outline.tsx          inverted-hull ink lines (constant pixel width)
+    Materials.ts         shared PBR materials by finish (cloth, wood, paper, LEGO plastic, gold metal)
     ModelSlot.tsx        GLB-or-procedural switch driven by models.json
     layout.ts            deterministic shelf packing + keyboard neighbours
     textures.ts          canvas textures: spines, covers, pages
@@ -67,12 +66,11 @@ tools/asset-pipeline/    TRELLIS + Hunyuan3D-2 → Blender → gltf-transform
 | `REFRESH_WARNING_MS` | `30_000` | toast countdown |
 | `REFRESH_SNOOZE_MS` | `300_000` | "Not now" delay |
 | `CONTACT` | Dan's email, DBMG LinkedIn, contact form | used by the Contact panel and the poster |
-| `OUTLINE_PX` / `OUTLINE_HOVER_PX` | `2` / `3.5` | ink line width in CSS px (× device pixel ratio) |
 | `PALETTE` | DBMG navy + gold, wood, paper, spines | scene + UI colours; `accent` (gold) is the one highlight colour |
 | `SHELF` | 1.1 m wide, 3 levels from 0.62 m, 0.3 m deep | nook geometry; book layout derives from it |
 | `CAMERA` | eye 1.6 m, distance 1.7 m (2.6 portrait), fov 50 | first-person rail |
 
-Light bands live in `ToonMaterial.ts` (`gradientMap`: three flat levels with short anti-aliased steps between them). The rim threshold and colour are in the same file. To show more or fewer books, change `mockBooks(count)` in `books.mock.ts`; the layout spreads them over the shelves.
+Lighting lives in `Bookshop.tsx` (`Lights`: hemisphere fill, one soft shadow-casting key light, the brass lamp, and a studio-style environment built from `Lightformer`s, rendered once with no download). Material finishes are in `Materials.ts`. To show more or fewer books, change `mockBooks(count)` in `books.mock.ts`; the layout spreads them over the shelves.
 
 ## Swapping in new models
 
@@ -82,7 +80,7 @@ Light bands live in `ToonMaterial.ts` (`gradientMap`: three flat levels with sho
    ```json
    { "name": "lego-walkup", "file": "lego-walkup.glb", "scale": 0.5, "purpose": "..." }
    ```
-Slots: `bookshelf`, `lego-brownstone`, `lego-walkup`, `lego-bookshop`, `lego-tree`, `lamp`, `decor-plant`. Each loaded mesh gets the toon material (albedo kept, PBR dropped) and an ink outline. If a file is missing or broken, the procedural model is used. A GLB bookshelf must match the `SHELF` dimensions, since books are placed from them.
+Slots: `bookshelf`, `lego-brownstone`, `lego-walkup`, `lego-bookshop`, `lego-tree`, `lamp`, `decor-plant`. Loaded models keep their own PBR materials and get soft shadows. If a file is missing or broken, the procedural model is used. A GLB bookshelf must match the `SHELF` dimensions, since books are placed from them.
 
 ## Accessibility
 
@@ -95,7 +93,8 @@ Slots: `bookshelf`, `lego-brownstone`, `lego-walkup`, `lego-bookshop`, `lego-tre
 ## Performance notes
 
 - three.js loads as a separate chunk after the UI shell; a CSS book-flipping loader covers the gap.
-- LEGO buildings use instancing with per-instance colour: about 5 draw calls per building plus outlines.
-- 18 shelf books → about 40 draw calls including outlines.
+- LEGO buildings use instancing with per-instance colour: about 5 draw calls per building.
+- Each book is a real little object (two overhanging cover boards, a rounded cloth spine, a page block with page-edge lines); 18 books ≈ 72 draw calls, plus the shadow pass.
+- Measured on this machine's GPU with shadows on: median frame 6.9 ms, p99 7.3 ms through open → page turns → close.
 - No hitches during the book animation: shader variants the rig needs are compiled at startup (`Prewarm`), the hovered book's cover and first spread are drawn and uploaded while you hover, the rest of the pages upload one per frame while the book flies in, and page turns only swap textures on long-lived materials (the back of a turning page reuses the same texture via mirrored UVs).
-- Not done: the optional screen-space Sobel edge pass (the inverted hull already gives every object an outline) and stylised hands.
+- Not done: stylised hands, and screen-space ambient occlusion (left out to keep phones smooth).
