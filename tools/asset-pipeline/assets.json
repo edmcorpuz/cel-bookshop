@@ -1,0 +1,15 @@
+{
+  "$comment": "One entry per asset. `concept` is the reference image in ./concepts (make it first: flat cel-shaded, plain background, front or 3/4 view). `name` must match a slot in public/models/models.json.",
+  "assets": [
+    { "name": "bookshelf", "generator": "trellis", "concept": "bookshelf.png", "tris": 20000, "pivot": "floor-front", "prompt": "tall wooden bookshelf, two bays, five shelves, crown moulding, empty, flat cel-shaded, thick black outlines, plain white background" },
+    { "name": "lego-cottage", "generator": "trellis", "concept": "lego-cottage.png", "tris": 15000, "pivot": "base", "prompt": "small toy brick cottage made of LEGO-style bricks, visible studs, red stepped roof, cream walls, green base plate, cel-shaded, plain background" },
+    { "name": "lego-townhouse", "generator": "trellis", "concept": "lego-townhouse.png", "tris": 15000, "pivot": "base", "prompt": "toy brick two-storey townhouse, teal bricks, navy flat roof, visible studs, cel-shaded, plain background" },
+    { "name": "lego-shop", "generator": "trellis", "concept": "lego-shop.png", "tris": 15000, "pivot": "base", "prompt": "toy brick shop front, mustard bricks, red and white striped awning, big front window, visible studs, cel-shaded, plain background" },
+    { "name": "lego-lighthouse", "generator": "trellis", "concept": "lego-lighthouse.png", "tris": 15000, "pivot": "base", "prompt": "toy brick lighthouse, red and white bands, glowing lamp room, visible studs, cel-shaded, plain background" },
+    { "name": "lego-tree", "generator": "trellis", "concept": "lego-tree.png", "tris": 5000, "pivot": "base", "prompt": "toy brick tree, brown trunk, stacked green bricks, visible studs, cel-shaded, plain background" },
+    { "name": "lamp", "generator": "trellis", "concept": "lamp.png", "tris": 4000, "pivot": "center", "prompt": "teal enamel pendant lamp shade with bulb, cel-shaded, plain background" },
+    { "name": "decor-plant", "generator": "hunyuan", "concept": "decor-plant.png", "tris": 8000, "pivot": "base", "prompt": "small potted plant in a terracotta pot, cel-shaded, plain background" },
+    { "name": "hero-book", "generator": "hunyuan", "concept": "hero-book.png", "tris": 6000, "pivot": "spine-left", "prompt": "closed hardback book with embossed gold cover title, cel-shaded, plain background" },
+    { "name": "hands", "generator": "hunyuan", "concept": "hands.png", "tris": 10000, "pivot": "center", "prompt": "pair of stylised cartoon hands holding an open book, first-person view, cel-shaded, plain background" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "$comment": "Slots the scene looks for. Set `file` to a .glb in this folder to replace the procedural fallback. `scale` is applied on load. See tools/asset-pipeline/README.md.",
+  "models": [
+    { "name": "bookshelf", "file": null, "scale": 1, "purpose": "Shelf frame, 3.2 x 2.1 x 0.34 m, origin at floor centre of the spine line. Generator: TRELLIS." },
+    { "name": "lego-cottage", "file": null, "scale": 1, "purpose": "LEGO cottage on top of the shelf, ~0.24 m wide, < 15k tris. Generator: TRELLIS." },
+    { "name": "lego-townhouse", "file": null, "scale": 1, "purpose": "LEGO townhouse, ~0.16 m wide, < 15k tris. Generator: TRELLIS." },
+    { "name": "lego-tree", "file": null, "scale": 1, "purpose": "LEGO tree, ~0.08 m wide. Generator: TRELLIS." },
+    { "name": "lego-shop", "file": null, "scale": 1, "purpose": "LEGO shop front, ~0.22 m wide, < 15k tris. Generator: TRELLIS." },
+    { "name": "lego-lighthouse", "file": null, "scale": 1, "purpose": "LEGO lighthouse, ~0.16 m wide, ~0.35 m tall, < 15k tris. Generator: TRELLIS." },
+    { "name": "lamp", "file": null, "scale": 1, "purpose": "Hanging pendant lamp, origin at the shade. Generator: TRELLIS." },
+    { "name": "decor-plant", "file": null, "scale": 1, "purpose": "Potted plant on shelf 3, ~0.2 m tall. Generator: Hunyuan3D-2." }
+  ]
+}
