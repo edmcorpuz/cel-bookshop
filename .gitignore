@@ -25,3 +25,6 @@ dist-ssr
 
 # asset pipeline intermediates
 tools/asset-pipeline/out/
+
+# Local Netlify folder
+.netlify
