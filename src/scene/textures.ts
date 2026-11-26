@@ -3,7 +3,7 @@ import { PALETTE } from '../config'
 import type { Book } from '../data/books'
 
 const cache = new Map<string, THREE.CanvasTexture>()
-const DISPLAY = '"Anton", Impact, "Arial Black", sans-serif'
+const DISPLAY = '"Space Grotesk", "Arial Black", sans-serif'
 const BODY = 'Georgia, "Times New Roman", serif'
 
 function canvasTexture(key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -20,7 +20,10 @@ function canvasTexture(key: string, w: number, h: number, draw: (c: CanvasRender
   return t
 }
 
-const isLight = (hex: string) => new THREE.Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6
+const isLight = (hex: string) => {
+  const c = new THREE.Color(hex) // linear RGB
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.3
+}
 const inkOn = (hex: string) => (isLight(hex) ? PALETTE.ink : PALETTE.paper)
 
 function wrap(c: CanvasRenderingContext2D, text: string, maxW: number) {
@@ -48,10 +51,10 @@ export function spineTexture(book: Book) {
     c.save()
     c.translate(32, 224)
     c.rotate(Math.PI / 2)
-    let size = 34
-    c.font = `${size}px ${DISPLAY}`
+    let size = 30
+    c.font = `700 ${size}px ${DISPLAY}`
     const title = book.title.toUpperCase()
-    while (c.measureText(title).width > 340 && size > 14) c.font = `${--size}px ${DISPLAY}`
+    while (c.measureText(title).width > 340 && size > 14) c.font = `700 ${--size}px ${DISPLAY}`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.fillText(title, 0, 2)
@@ -80,9 +83,9 @@ export function coverTexture(book: Book) {
     c.strokeRect(42, 42, 428, 620)
     c.fillStyle = fg
     c.textAlign = 'center'
-    c.font = `64px ${DISPLAY}`
+    c.font = `700 58px ${DISPLAY}`
     const lines = wrap(c, book.title.toUpperCase(), 380)
-    lines.forEach((l, i) => c.fillText(l, 256, 200 + i * 74 - (lines.length - 1) * 30))
+    lines.forEach((l, i) => c.fillText(l, 256, 200 + i * 68 - (lines.length - 1) * 30))
     c.font = `italic 28px ${BODY}`
     c.fillText(book.author, 256, 600)
   })
@@ -91,25 +94,30 @@ export function coverTexture(book: Book) {
 const PAGE_W = 512
 const PAGE_H = 704
 
-/** Page `index` of a book. `mirror` is for the back face of a turning page. */
-export function pageTexture(book: Book, index: number, mirror = false) {
-  return canvasTexture(`page:${book.id}:${index}:${mirror}`, PAGE_W, PAGE_H, (c) => {
-    if (mirror) {
-      c.translate(PAGE_W, 0)
-      c.scale(-1, 1)
-    }
+export const blankTexture = () =>
+  canvasTexture('blank', 8, 8, (c) => {
+    c.fillStyle = PALETTE.paper
+    c.fillRect(0, 0, 8, 8)
+  })
+
+/** Page `index` of a book (blank past the end). */
+export function pageTexture(book: Book, index: number) {
+  if (index >= book.pages.length) return blankTexture()
+  return canvasTexture(`page:${book.id}:${index}`, PAGE_W, PAGE_H, (c) => {
     c.fillStyle = PALETTE.paper
     c.fillRect(0, 0, PAGE_W, PAGE_H)
     c.fillStyle = PALETTE.ink
     c.textAlign = 'center'
-    if (index >= book.pages.length) return
     if (index === 0) {
-      c.font = `46px ${DISPLAY}`
-      wrap(c, book.title.toUpperCase(), 400).forEach((l, i) => c.fillText(l, PAGE_W / 2, 230 + i * 54))
+      c.font = `700 42px ${DISPLAY}`
+      wrap(c, book.title.toUpperCase(), 400).forEach((l, i) => c.fillText(l, PAGE_W / 2, 230 + i * 52))
       c.font = `italic 26px ${BODY}`
       c.fillText(book.author, PAGE_W / 2, 440)
-      c.fillStyle = PALETTE.accent
+      c.fillStyle = PALETTE.gold
       c.fillRect(PAGE_W / 2 - 40, 470, 80, 6)
+      c.fillStyle = PALETTE.ink
+      c.font = `600 16px ${DISPLAY}`
+      c.fillText("DAN'S BOOK NOOK", PAGE_W / 2, PAGE_H - 50)
       return
     }
     c.font = `24px ${BODY}`

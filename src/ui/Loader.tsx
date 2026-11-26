@@ -7,7 +7,7 @@ export function Loader() {
         <i />
         <i />
       </div>
-      <p>Dusting the shelves…</p>
+      <p>Opening the nook…</p>
     </div>
   )
 }

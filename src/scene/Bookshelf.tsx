@@ -1,57 +1,47 @@
+import { useMemo } from 'react'
+import * as THREE from 'three'
+import { PALETTE, SHELF, SHELF_TOP } from '../config'
 import { useStore } from '../state/store'
-import { PALETTE, SHELF } from '../config'
 import { BookRig, ShelfBook } from './Book'
-import { levelY } from './layout'
+import type { Decor } from './layout'
 import { ModelSlot } from './ModelSlot'
 import { Ink } from './Outline'
 import { toon } from './ToonMaterial'
 
 type V3 = [number, number, number]
 
-function Board({ pos, size, color = PALETTE.wood }: { pos: V3; size: V3; color?: string }) {
+function Box({ pos, size, color = PALETTE.wood, rot }: { pos: V3; size: V3; color?: string; rot?: V3 }) {
   return (
-    <mesh position={pos} material={toon(color)}>
+    <mesh position={pos} rotation={rot} material={toon(color)}>
       <boxGeometry args={size} />
       <Ink />
     </mesh>
   )
 }
 
-function ShelfFrame() {
-  const { width: w, height: h, depth: d, board, side, levels, bays } = SHELF
-  const inner = w - side * 2
-  const bayW = (inner - (bays - 1) * side) / bays
+/** The nook: three open shelves on a two-door cabinet. */
+function NookFrame() {
+  const { width: w, base, depth: d, board, side, levels, levelGap } = SHELF
+  const top = SHELF_TOP
+  const h = top - base
   return (
     <group>
-      <Board pos={[0, h / 2, -d + 0.01]} size={[w, h, 0.02]} color={PALETTE.woodDark} />
-      <Board pos={[-w / 2 + side / 2, h / 2, -d / 2]} size={[side, h, d]} />
-      <Board pos={[w / 2 - side / 2, h / 2, -d / 2]} size={[side, h, d]} />
-      {Array.from({ length: bays - 1 }, (_, i) => (
-        <Board key={i} pos={[-inner / 2 + (i + 1) * bayW + i * side + side / 2, h / 2, -d / 2]} size={[side * 0.8, h, d - 0.02]} />
-      ))}
+      {/* cabinet */}
+      <Box pos={[0, base / 2, -d / 2 - 0.02]} size={[w + 0.04, base, d + 0.06]} color={PALETTE.woodDark} />
+      <Box pos={[-w / 4 - 0.005, base / 2 + 0.03, 0.015]} size={[w / 2 - 0.03, base - 0.14, 0.02]} color={PALETTE.wood} />
+      <Box pos={[w / 4 + 0.005, base / 2 + 0.03, 0.015]} size={[w / 2 - 0.03, base - 0.14, 0.02]} color={PALETTE.wood} />
+      <Box pos={[-0.04, base / 2 + 0.05, 0.03]} size={[0.012, 0.07, 0.012]} color={PALETTE.gold} />
+      <Box pos={[0.04, base / 2 + 0.05, 0.03]} size={[0.012, 0.07, 0.012]} color={PALETTE.gold} />
+      <Box pos={[0, base - 0.01, -d / 2 - 0.01]} size={[w + 0.1, 0.03, d + 0.1]} color={PALETTE.woodLight} />
+      {/* shelf unit */}
+      <Box pos={[0, base + h / 2, -d + 0.01]} size={[w, h, 0.02]} color={PALETTE.woodDark} />
+      <Box pos={[-w / 2 + side / 2, base + h / 2, -d / 2]} size={[side, h, d]} />
+      <Box pos={[w / 2 - side / 2, base + h / 2, -d / 2]} size={[side, h, d]} />
       {Array.from({ length: levels }, (_, i) => (
-        <Board key={i} pos={[0, levelY(i) - board / 2, -d / 2 + 0.005]} size={[inner, board, d - 0.01]} color={PALETTE.woodLight} />
+        <Box key={i} pos={[0, base + i * levelGap + board / 2, -d / 2 + 0.005]} size={[w - side * 2, board, d - 0.01]} color={PALETTE.woodLight} />
       ))}
-      {/* top + crown + kick plate */}
-      <Board pos={[0, h + 0.02, -d / 2 + 0.01]} size={[w + 0.1, 0.04, d + 0.06]} />
-      <Board pos={[0, h - 0.025, 0.012]} size={[w, 0.05, 0.025]} color={PALETTE.woodDark} />
-      <Board pos={[0, 0.06, 0.005]} size={[w, 0.12, 0.02]} color={PALETTE.woodDark} />
-    </group>
-  )
-}
-
-function Bookend({ x, y }: { x: number; y: number }) {
-  const m = toon(PALETTE.spines[3])
-  return (
-    <group position={[x, y, -0.09]}>
-      <mesh position={[0.04, 0.003, 0]} material={m}>
-        <boxGeometry args={[0.1, 0.006, 0.12]} />
-        <Ink />
-      </mesh>
-      <mesh position={[0, 0.08, 0]} material={m}>
-        <boxGeometry args={[0.008, 0.16, 0.12]} />
-        <Ink />
-      </mesh>
+      <Box pos={[0, top - 0.015, -d / 2 + 0.01]} size={[w + 0.08, 0.03, d + 0.06]} />
+      <Box pos={[0, top - 0.04, 0.012]} size={[w, 0.022, 0.02]} color={PALETTE.woodDark} />
     </group>
   )
 }
@@ -60,7 +50,7 @@ function Plant() {
   return (
     <group>
       <mesh position={[0, 0.05, 0]} material={toon('#c0643a')}>
-        <cylinderGeometry args={[0.055, 0.042, 0.1, 12]} />
+        <cylinderGeometry args={[0.055, 0.042, 0.1, 20]} />
         <Ink />
       </mesh>
       {[
@@ -69,8 +59,8 @@ function Plant() {
         [0.05, 0.14, -0.01, 0.055],
         [0.01, 0.21, 0.01, 0.045],
       ].map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} material={toon(i % 2 ? '#3e7a3a' : '#5c9a3e')}>
-          <icosahedronGeometry args={[r, 1]} />
+        <mesh key={i} position={[x, y, z]} material={toon(i % 2 ? '#2f5d3a' : '#4f8a3e')}>
+          <icosahedronGeometry args={[r, 2]} />
           <Ink />
         </mesh>
       ))}
@@ -78,23 +68,100 @@ function Plant() {
   )
 }
 
+/** Two books lying flat with a gold trophy brick on top. Decor only. */
+function Stack() {
+  return (
+    <group>
+      <Box pos={[0, 0.02, 0]} size={[0.22, 0.04, 0.17]} color={PALETTE.spines[0]} />
+      <Box pos={[0.01, 0.055, 0]} size={[0.19, 0.03, 0.15]} color={PALETTE.spines[2]} rot={[0, 0.08, 0]} />
+      <Box pos={[0.02, 0.09, 0]} size={[0.05, 0.04, 0.05]} color={PALETTE.gold} />
+    </group>
+  )
+}
+
+/** A framed little circuit board, for the PCB man. */
+function PcbPlaque() {
+  const map = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 192
+    const x = c.getContext('2d')!
+    x.fillStyle = '#1e6b3a'
+    x.fillRect(0, 0, 256, 192)
+    x.strokeStyle = PALETTE.gold
+    x.lineWidth = 5
+    x.lineCap = 'round'
+    for (let i = 0; i < 9; i++) {
+      const y = 20 + i * 19
+      x.beginPath()
+      x.moveTo(12, y)
+      x.lineTo(80 + ((i * 37) % 60), y)
+      x.lineTo(110 + ((i * 37) % 60), y + (i % 2 ? 18 : -18))
+      x.lineTo(244, y + (i % 2 ? 18 : -18))
+      x.stroke()
+    }
+    x.fillStyle = '#111'
+    x.fillRect(96, 66, 64, 60)
+    x.fillStyle = PALETTE.gold
+    for (let i = 0; i < 7; i++) {
+      x.fillRect(100 + i * 8, 58, 4, 8)
+      x.fillRect(100 + i * 8, 126, 4, 8)
+    }
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [])
+  return (
+    <group rotation={[-0.18, 0, 0]} position={[0, 0, -0.06]}>
+      <Box pos={[0, 0.08, 0]} size={[0.17, 0.14, 0.012]} color={PALETTE.navyMid} />
+      <mesh position={[0, 0.08, 0.0065]} material={toon('#ffffff', map)}>
+        <planeGeometry args={[0.145, 0.115]} />
+      </mesh>
+    </group>
+  )
+}
+
+function Bookend() {
+  const m = toon(PALETTE.gold)
+  return (
+    <group position={[0, 0, -0.09]}>
+      <mesh position={[0.035, 0.003, 0]} material={m}>
+        <boxGeometry args={[0.08, 0.006, 0.11]} />
+        <Ink />
+      </mesh>
+      <mesh position={[0, 0.075, 0]} material={m}>
+        <boxGeometry args={[0.008, 0.15, 0.11]} />
+        <Ink />
+      </mesh>
+    </group>
+  )
+}
+
+const DECOR = { plant: Plant, stack: Stack, pcb: PcbPlaque, bookend: Bookend }
+
+function DecorPiece({ d }: { d: Decor }) {
+  const C = DECOR[d.kind]
+  return (
+    <group position={[d.x, d.y, d.kind === 'bookend' ? 0 : -0.13]}>
+      {d.kind === 'plant' ? <ModelSlot name="decor-plant" fallback={<Plant />} /> : <C />}
+    </group>
+  )
+}
+
 export function Bookshelf() {
-  const { slots, bookends, decor } = useStore((s) => s.layout)
+  const { slots, decor } = useStore((s) => s.layout)
   const activeId = useStore((s) => s.activeId)
   const mode = useStore((s) => s.mode)
   const active = slots.find((s) => s.book.id === activeId)
   return (
     <group>
-      <ModelSlot name="bookshelf" fallback={<ShelfFrame />} />
+      <ModelSlot name="bookshelf" fallback={<NookFrame />} />
       {slots.map((s) => (
         <ShelfBook key={s.book.id} slot={s} />
       ))}
-      {bookends.map((b, i) => (
-        <Bookend key={i} x={b.x} y={b.y} />
+      {decor.map((d, i) => (
+        <DecorPiece key={i} d={d} />
       ))}
-      <group position={[decor.x, decor.y, -0.14]}>
-        <ModelSlot name="decor-plant" fallback={<Plant />} />
-      </group>
       {active && mode !== 'shelf' && mode !== 'fullscreen' && <BookRig key={active.book.id} slot={active} />}
     </group>
   )

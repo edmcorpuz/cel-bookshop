@@ -1,6 +1,8 @@
 # Dan's Book Nook
 
-A cel-shaded, first-person 3D bookshop. Browse a tall wooden shelf, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO houses sit on top of the shelf; hover them.
+A cel-shaded, first-person 3D book nook for Dan Beaulieu of [D.B. Management Group](https://dbmgjobs.online). Browse an 18-book wall nook, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO-style buildings sit on top (an NYC brownstone, a walk-up with a fire escape and water tower, and a navy-and-gold corner bookshop); hover them.
+
+Styled in the DBMG brand: deep navy `#050a18`, gold `#f5c518`, Space Grotesk headings and Geist text. **Contact Dan** (header button, or click the DBMG poster) offers email, LinkedIn and the DBMG contact form. **Search** (header button or `/`) looks through titles, authors and page text; picking a hit slides to the book and bookmarks the matching page.
 
 Frontend only (phase 1). Books come from a mock data layer.
 
@@ -22,8 +24,9 @@ Node 20.19+ or 22.12+.
 | Look around | move the mouse (limited yaw/pitch) | — | — |
 | Slide along the shelf | scroll wheel, or drag | drag / swipe (portrait also pans vertically) | arrow keys move focus, the camera follows |
 | Pick a book | click a spine | tap a spine | Tab / arrows, then Enter |
+| Search | Search button | Search button | `/` |
 | Turn a page | click the right or left page, ← → | swipe, tap a page | ← → |
-| Back to the shelf | "Back to shelf" button | same | Esc |
+| Back to the shelf | "Back to shelf" button | same | Esc (closes an open panel first) |
 | Read without animation | "Read in Full Screen" on the book card or in the reading view | same | same |
 
 **Skip animations** (top right) sends every pick straight to the full-screen reader. It is saved in `localStorage` and defaults to on when the OS asks for reduced motion.
@@ -34,13 +37,13 @@ Node 20.19+ or 22.12+.
 src/
   config.ts              all knobs (see below)
   data/books.ts          fetchBooks(): the one place to plug in a backend
-  data/books.mock.ts     6 hand-written books + generated volumes
+  data/books.mock.ts     7 hand-written books (one about Dan) + generated volumes, 18 total
   state/store.ts         zustand: mode, focused/active book, page, rail, reader prefs
   scene/
-    Bookshop.tsx         canvas, lights, room, camera rail, dust motes
-    Bookshelf.tsx        frame, bookends, plant, shelf books, the held book
+    Bookshop.tsx         canvas, lights, room, DBMG poster, camera rail, dust, shader prewarm
+    Bookshelf.tsx        nook + cabinet, bookends, plant, book stack, PCB plaque, the held book
     Book.tsx             ShelfBook (one box) + BookRig (covers, hinge, page block, curling page)
-    LegoHouses.tsx       brick-by-brick builder, instanced bricks + studs, flicker, wobble
+    LegoHouses.tsx       brick/tile/slope/round builder, instanced parts + studs, sign, minifigs, wobble
     ToonMaterial.ts      3-step gradientMap + hard rim band (onBeforeCompile)
     Outline.tsx          inverted-hull ink lines (constant pixel width)
     ModelSlot.tsx        GLB-or-procedural switch driven by models.json
@@ -48,7 +51,7 @@ src/
     textures.ts          canvas textures: spines, covers, pages
   animation/getBookTimeline.ts   GSAP: pull → bring → open (+ reverse to return)
   hooks/useAutoRefresh.ts        hourly reload, deferral, visibility pause, restore
-  ui/                    HUD, book card, full-screen reader, a11y shelf nav, 2D fallback, loader
+  ui/                    HUD, Contact, Search, book card, full-screen reader, a11y shelf nav, 2D fallback, loader
 tools/asset-pipeline/    TRELLIS + Hunyuan3D-2 → Blender → gltf-transform
 ```
 
@@ -63,12 +66,13 @@ tools/asset-pipeline/    TRELLIS + Hunyuan3D-2 → Blender → gltf-transform
 | `REFRESH_INTERVAL_MS` | `3_600_000` | reload interval (`?refreshMs=` overrides) |
 | `REFRESH_WARNING_MS` | `30_000` | toast countdown |
 | `REFRESH_SNOOZE_MS` | `300_000` | "Not now" delay |
-| `OUTLINE_PX` / `OUTLINE_HOVER_PX` | `3` / `5` | ink line width in CSS px (× device pixel ratio) |
-| `PALETTE` | wood, paper, spines, `accent` | scene + UI colours; `accent` is the one highlight colour |
-| `SHELF` | 3.2 × 2.1 × 0.34 m, 5 levels, 2 bays | shelf geometry; book layout derives from it |
-| `CAMERA` | eye 1.6 m, distance 2.25 m (1.85 portrait), fov 55 | first-person rail |
+| `CONTACT` | Dan's email, DBMG LinkedIn, contact form | used by the Contact panel and the poster |
+| `OUTLINE_PX` / `OUTLINE_HOVER_PX` | `2` / `3.5` | ink line width in CSS px (× device pixel ratio) |
+| `PALETTE` | DBMG navy + gold, wood, paper, spines | scene + UI colours; `accent` (gold) is the one highlight colour |
+| `SHELF` | 1.1 m wide, 3 levels from 0.62 m, 0.3 m deep | nook geometry; book layout derives from it |
+| `CAMERA` | eye 1.6 m, distance 1.7 m (2.6 portrait), fov 50 | first-person rail |
 
-Light bands live in `ToonMaterial.ts` (`gradientMap`: 3 texels = shadow / mid / lit). The rim threshold and colour are in the same file.
+Light bands live in `ToonMaterial.ts` (`gradientMap`: three flat levels with short anti-aliased steps between them). The rim threshold and colour are in the same file. To show more or fewer books, change `mockBooks(count)` in `books.mock.ts`; the layout spreads them over the shelves.
 
 ## Swapping in new models
 
@@ -76,9 +80,9 @@ Light bands live in `ToonMaterial.ts` (`gradientMap`: 3 texels = shadow / mid / 
 2. Put it in `public/models/`.
 3. In `public/models/models.json` set the slot's `file` (and `scale` to convert to metres):
    ```json
-   { "name": "lego-lighthouse", "file": "lego-lighthouse.glb", "scale": 0.35, "purpose": "..." }
+   { "name": "lego-walkup", "file": "lego-walkup.glb", "scale": 0.5, "purpose": "..." }
    ```
-Slots: `bookshelf`, `lego-cottage`, `lego-townhouse`, `lego-tree`, `lego-shop`, `lego-lighthouse`, `lamp`, `decor-plant`. Each loaded mesh gets the toon material (albedo kept, PBR dropped) and an ink outline. If a file is missing or broken, the procedural model is used. A GLB bookshelf must match the `SHELF` dimensions, since books are placed from them.
+Slots: `bookshelf`, `lego-brownstone`, `lego-walkup`, `lego-bookshop`, `lego-tree`, `lamp`, `decor-plant`. Each loaded mesh gets the toon material (albedo kept, PBR dropped) and an ink outline. If a file is missing or broken, the procedural model is used. A GLB bookshelf must match the `SHELF` dimensions, since books are placed from them.
 
 ## Accessibility
 
@@ -86,11 +90,12 @@ Slots: `bookshelf`, `lego-cottage`, `lego-townhouse`, `lego-tree`, `lego-shop`, 
 - The full-screen reader is a modal dialog with real text, labelled controls, a progress bar, and light/sepia/dark themes.
 - `prefers-reduced-motion` turns on "Skip animations" by default and stops CSS animations.
 - No WebGL → an illustrated 2D shelf; each spine opens the full-screen reader.
-- UI text is white on near-black, white on `#d7102f` (5.2:1), or near-black on cream.
+- UI text is `#e8edf7` / `#aab7ce` on navy, or navy on gold; all well above 4.5:1.
 
 ## Performance notes
 
 - three.js loads as a separate chunk after the UI shell; a CSS book-flipping loader covers the gap.
-- LEGO houses use instancing with per-instance colour: about 3 draw calls per house plus outlines.
-- Shelf books are individual meshes (each needs its own spine texture and hover/pull animation). With ~200 spines this is about 400 draw calls including outlines. If mobile needs more headroom, the next step is an instanced spine atlas.
+- LEGO buildings use instancing with per-instance colour: about 5 draw calls per building plus outlines.
+- 18 shelf books → about 40 draw calls including outlines.
+- No hitches during the book animation: shader variants the rig needs are compiled at startup (`Prewarm`), the hovered book's cover and first spread are drawn and uploaded while you hover, the rest of the pages upload one per frame while the book flies in, and page turns only swap textures on long-lived materials (the back of a turning page reuses the same texture via mirrored UVs).
 - Not done: the optional screen-space Sobel edge pass (the inverted hull already gives every object an outline) and stylised hands.

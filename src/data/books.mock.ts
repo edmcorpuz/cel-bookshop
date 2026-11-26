@@ -16,6 +16,18 @@ export interface Book {
 
 const featured: Omit<Book, 'id' | 'spineColor' | 'height' | 'thickness' | 'depth'>[] = [
   {
+    title: 'Forty Years in Circuits',
+    author: 'About Dan Beaulieu',
+    pages: [
+      '',
+      'Dan Beaulieu has spent more than forty years in printed circuit boards. Before co-founding D.B. Management Group over twenty years ago, he was the top sales executive at three PCB fabricators.',
+      'Since then he has worked with close to two hundred companies across the industry on sales, marketing and strategy, and written hundreds of weekly columns on selling.',
+      'D.B. Management Group, based in Waterville, Maine, recruits only for PCB, PCBA and EMS manufacturers: engineers, salespeople, quality and operations people, and executives.',
+      "The LEGO buildings on top of this shelf are Dan's other craft. Same idea as recruiting, really: find the right piece and it clicks.",
+      'Want to talk? Use "Contact Dan" at the top of the page to send an email, find DBMG on LinkedIn, or fill in the contact form at dbmgjobs.online.',
+    ],
+  },
+  {
     title: 'The Lighthouse on Shelf Five',
     author: 'Marguerite Holloway',
     pages: [
@@ -104,7 +116,7 @@ const paragraphs = [
 ]
 
 /** Fake catalogue: featured titles first, then generated volumes so every spine on the shelf opens. */
-export function mockBooks(count = 240): Book[] {
+export function mockBooks(count = 18): Book[] {
   const r = rng(42)
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)]
   const out: Book[] = []
@@ -116,10 +128,10 @@ export function mockBooks(count = 240): Book[] {
       id: `book-${i}`,
       title,
       author: f?.author ?? `${pick(firsts)} ${pick(lasts)}`,
-      spineColor: f ? PALETTE.spines[i % 4] : pick(PALETTE.spines),
-      height: 0.21 + r() * 0.11,
-      thickness: 0.034 + r() * 0.045,
-      depth: 0.15 + r() * 0.05,
+      spineColor: f ? PALETTE.spines[i % PALETTE.spines.length] : pick(PALETTE.spines),
+      height: 0.22 + r() * 0.07,
+      thickness: 0.04 + r() * 0.035,
+      depth: 0.16 + r() * 0.05,
       pages,
     })
   }

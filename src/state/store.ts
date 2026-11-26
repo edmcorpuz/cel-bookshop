@@ -11,6 +11,7 @@ import { computeLayout, type Layout } from '../scene/layout'
  */
 export type Mode = 'shelf' | 'opening' | 'reading' | 'closing' | 'fullscreen'
 export type ReaderTheme = 'light' | 'sepia' | 'dark'
+export type Panel = 'contact' | 'search' | 'help' | null
 
 export const RESTORE_KEY = 'bookshop:restore'
 const SKIP_KEY = 'bookshop:skipAnimations'
@@ -55,7 +56,10 @@ interface State {
   speedLines: boolean
   lastReader: '3d' | 'fullscreen'
   restored: boolean
+  panel: Panel
 
+  setPanel(p: Panel): void
+  bookmark(id: string, page: number): void
   setBooks(books: Book[]): void
   focus(id: string | null): void
   setRail(x: number, y: number): void
@@ -72,7 +76,7 @@ interface State {
 
 export const useStore = create<State>()((set, get) => ({
   books: [],
-  layout: { slots: [], bookends: [], decor: { x: 0, y: 0 } },
+  layout: { slots: [], decor: [] },
   focusedId: restore?.focusedId ?? null,
   activeId: null,
   mode: 'shelf',
@@ -86,6 +90,10 @@ export const useStore = create<State>()((set, get) => ({
   speedLines: false,
   lastReader: restore?.lastReader ?? '3d',
   restored: !!restore,
+  panel: null,
+
+  setPanel: (panel) => set({ panel }),
+  bookmark: (id, page) => set({ bookmarks: { ...get().bookmarks, [id]: page } }),
 
   setBooks: (books) => set({ books, layout: computeLayout(books) }),
   focus: (focusedId) => set({ focusedId }),

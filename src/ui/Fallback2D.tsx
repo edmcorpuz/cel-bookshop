@@ -9,7 +9,7 @@ export function Fallback2D() {
   return (
     <main className="flat-shelf" aria-label="Bookshelf (2D)">
       <div className="flat-houses" aria-hidden>
-        {['Cottage', 'Townhouse', 'Tree', 'Shop', 'Lighthouse'].map((h) => (
+        {['Brownstone', 'Walk-up', 'Tree', "Dan's Books"].map((h) => (
           <span key={h} className="flat-house">
             {h}
           </span>

@@ -9,40 +9,58 @@ export const REFRESH_WARNING_MS = 30_000
 /** "Not now" pushes the reload back by this much. */
 export const REFRESH_SNOOZE_MS = 5 * 60_000
 
-/** Ink outline width in CSS pixels (multiplied by device pixel ratio). */
-export const OUTLINE_PX = 3
-export const OUTLINE_HOVER_PX = 5
+/** Dan / D.B. Management Group contact details (from dbmgjobs.online). */
+export const CONTACT = {
+  name: 'Dan Beaulieu',
+  company: 'D.B. Management Group',
+  email: 'danbbeaulieu@aol.com',
+  linkedin: 'https://www.linkedin.com/company/db-management-group/',
+  form: 'https://dbmgjobs.online/contact',
+  site: 'https://dbmgjobs.online',
+}
 
+/** Ink outline width in CSS pixels (multiplied by device pixel ratio). */
+export const OUTLINE_PX = 2
+export const OUTLINE_HOVER_PX = 3.5
+
+/** DBMG brand: deep navy + gold, warm wood for the nook itself. */
 export const PALETTE = {
-  ink: '#16110d',
-  accent: '#d7102f', // the one UI / highlight colour
-  woodLight: '#a8703c',
+  ink: '#0b1022', // outlines: navy-black, softer than pure black
+  navy: '#050a18',
+  navyMid: '#0f1b36',
+  wall: '#1a2a52',
+  gold: '#f5c518',
+  accent: '#f5c518', // the one UI / highlight colour
+  text: '#e8edf7',
+  muted: '#aab7ce',
+  woodLight: '#b07a45',
   wood: '#8b5a2b',
   woodDark: '#5e3a1a',
-  paper: '#f4e8cf',
-  wall: '#e8d2a6',
-  floor: '#7a4a28',
-  spines: ['#c8323a', '#1f8a84', '#e0a526', '#24356b', '#3e7a3a', '#7a3e6b', '#d9672b', '#efe2c4'],
+  paper: '#f4ecd8',
+  floor: '#4a2f1c',
+  spines: ['#1f3a6e', '#f5c518', '#b8323a', '#1f8a84', '#efe2c4', '#2f5d3a', '#6a4a8c', '#d9672b'],
 }
 
-/** Shelf geometry in metres. A GLB bookshelf must match these. */
+/** Wall-mounted nook on a low cabinet, in metres. A GLB bookshelf must match these. */
 export const SHELF = {
-  width: 3.2,
-  height: 2.1,
-  depth: 0.34,
-  levels: 5,
-  board: 0.03,
-  side: 0.05,
-  bays: 2,
+  width: 1.1,
+  base: 0.62, // cabinet top = bottom of the lowest shelf
+  levelGap: 0.33,
+  levels: 3,
+  depth: 0.3,
+  board: 0.026,
+  side: 0.04,
 }
+export const SHELF_TOP = SHELF.base + SHELF.levels * SHELF.levelGap + 0.03
 
 export const CAMERA = {
   eyeHeight: 1.6,
-  distance: 2.25, // from the spine line, landscape
-  distancePortrait: 1.85,
-  fov: 55,
-  maxYaw: 0.18,
-  maxPitch: 0.16,
+  distance: 1.7, // from the spine line, landscape
+  distancePortrait: 2.6,
+  basePitch: -0.08, // looking slightly down at the nook
+  fov: 50,
+  maxYaw: 0.12,
+  maxPitch: 0.1,
 }
 
 export const DPR = Math.min(window.devicePixelRatio || 1, 2)

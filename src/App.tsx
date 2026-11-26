@@ -10,7 +10,7 @@ import { ShelfNav } from './ui/ShelfNav'
 
 // three.js is the heavy part: load it after the shell, and wait for the spine font
 const Bookshop = lazy(() =>
-  Promise.all([import('./scene/Bookshop'), document.fonts.load('48px Anton').catch(() => null)]).then(([m]) => m),
+  Promise.all([import('./scene/Bookshop'), document.fonts.load('700 48px "Space Grotesk"').catch(() => null)]).then(([m]) => m),
 )
 
 const hasWebGL = (() => {

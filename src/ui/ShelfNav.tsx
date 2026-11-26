@@ -16,13 +16,17 @@ export function ShelfNav() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useStore.getState()
-      if (e.key === 'Escape') return s.closeBook()
+      if (e.key === 'Escape') return s.panel ? s.setPanel(null) : s.closeBook()
+      if (e.key === '/' && !(e.target as HTMLElement).closest?.('input, textarea')) {
+        e.preventDefault()
+        return s.setPanel('search')
+      }
       if (s.mode === 'reading' || s.mode === 'fullscreen') {
         if (e.key === 'ArrowRight') s.turn(1)
         if (e.key === 'ArrowLeft') s.turn(-1)
         return
       }
-      if (s.mode !== 'shelf' || (e.target as HTMLElement).closest?.('.hud-top, .tooltip, .help')) return
+      if (s.mode !== 'shelf' || (e.target as HTMLElement).closest?.('.hud-top, .tooltip, .panel')) return
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
       if (!d) return
       e.preventDefault()

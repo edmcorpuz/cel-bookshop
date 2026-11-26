@@ -1,21 +1,36 @@
 import * as THREE from 'three'
 
-/** 3 hard light bands: shadow / mid / lit. NearestFilter keeps the steps crisp. */
+/**
+ * 3 light bands: shadow / mid / lit. Each step is a short smoothstep (not a
+ * hard nearest-filter jump) so band edges are anti-aliased instead of jaggy,
+ * while the bands themselves stay flat.
+ */
 export const gradientMap = (() => {
-  const t = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat)
-  t.minFilter = t.magFilter = THREE.NearestFilter
+  const N = 128
+  const levels = [0.62, 0.82, 1]
+  const edges = [0.44, 0.64]
+  const soft = 0.025
+  const s = (e: number, x: number) => Math.min(1, Math.max(0, (x - e + soft) / (2 * soft)))
+  const data = new Uint8Array(N)
+  for (let i = 0; i < N; i++) {
+    const x = i / (N - 1)
+    const v = levels[0] + (levels[1] - levels[0]) * s(edges[0], x) + (levels[2] - levels[1]) * s(edges[1], x)
+    data[i] = Math.round(v * 255)
+  }
+  const t = new THREE.DataTexture(data, N, 1, THREE.RedFormat)
+  t.minFilter = t.magFilter = THREE.LinearFilter
   t.generateMipmaps = false
   t.needsUpdate = true
   return t
 })()
 
-// Hard-edged rim band: step() instead of a smooth fresnel falloff.
+// Rim band: a near-hard edge (4% smoothstep for anti-aliasing), not a soft fresnel falloff.
 function addRim(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <opaque_fragment>',
     `{
       float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-      outgoingLight += step(0.82, rim) * vec3(0.16, 0.12, 0.08);
+      outgoingLight += smoothstep(0.8, 0.84, rim) * vec3(0.12, 0.1, 0.06);
     }
     #include <opaque_fragment>`,
   )

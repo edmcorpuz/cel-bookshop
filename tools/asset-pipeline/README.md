@@ -4,7 +4,7 @@ Offline tools that turn concept art into web-ready, toon-shaded `.glb` files. Th
 
 | Generator | Repo | Use it for |
 |---|---|---|
-| TRELLIS | https://github.com/microsoft/TRELLIS | Hard-surface, blocky props: bookshelf, lamp, bookends and especially the **LEGO houses** |
+| TRELLIS | https://github.com/microsoft/TRELLIS | Hard-surface, blocky props: the nook, lamp and especially the **LEGO buildings** (brownstone, walk-up, bookshop) |
 | Hunyuan3D-2 | https://github.com/Tencent-Hunyuan/Hunyuan3D-2 | Detailed textured hero pieces: embossed hero books, stylised hands, decor (plant) |
 
 Books on the shelf stay **procedural** (`src/scene/Book.tsx`). There are hundreds of them, each needs its own spine text, and the open/page-turn rig needs separate cover, hinge and page meshes. A generated hero book is for close-ups or marketing renders, not the shelf.
@@ -41,7 +41,7 @@ One image per asset in `assets.json`. Each `prompt` field is written for an imag
 ```bash
 conda activate trellis   && python generate.py --generator trellis
 conda activate hunyuan3d && python generate.py --generator hunyuan
-python generate.py --only lego-cottage --seed 7   # re-roll one asset
+python generate.py --only lego-brownstone --seed 7   # re-roll one asset
 ```
 TRELLIS: image → structured latent → mesh + gaussian, baked to a textured GLB (`postprocessing_utils.to_glb`).
 Hunyuan3D-2: background removal → shape (Hunyuan3D-DiT) → texture (Hunyuan3D-Paint).
@@ -62,7 +62,7 @@ At runtime every material is replaced with the shared toon material (`toonify` i
 ### 6. Register
 Edit `public/models/models.json` and set `file` for the slot:
 ```json
-{ "name": "lego-cottage", "file": "lego-cottage.glb", "scale": 0.24, "purpose": "..." }
+{ "name": "lego-brownstone", "file": "lego-brownstone.glb", "scale": 0.45, "purpose": "..." }
 ```
 `scale` converts the model's units to metres (see sizes in each `purpose`). Reload the page. If the file is missing or fails to load, the slot falls back to the procedural model.
 

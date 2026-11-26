@@ -59,7 +59,7 @@ export function FullscreenReader() {
           </span>
           <progress max={total - 1} value={page} aria-label="Reading progress" />
         </div>
-        <button className="btn btn-accent" onClick={() => turn(1)} disabled={page >= total - 1}>
+        <button className="btn btn-gold" onClick={() => turn(1)} disabled={page >= total - 1}>
           Next ▶
         </button>
       </footer>
