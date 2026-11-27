@@ -6,6 +6,7 @@ import { BookRig, ShelfBook } from './Book'
 import type { Decor } from './layout'
 import { ModelSlot } from './ModelSlot'
 import { mat, type Finish } from './Materials'
+import { Ink } from './Outline'
 
 type V3 = [number, number, number]
 
@@ -13,6 +14,7 @@ function Box({ pos, size, color = PALETTE.wood, rot, finish = 'wood' }: { pos: V
   return (
     <mesh position={pos} rotation={rot} material={mat(color, finish)}>
       <boxGeometry args={size} />
+      <Ink />
     </mesh>
   )
 }
@@ -49,6 +51,7 @@ function Plant() {
     <group>
       <mesh position={[0, 0.05, 0]} material={mat('#c0643a', 'matte')}>
         <cylinderGeometry args={[0.055, 0.042, 0.1, 40]} />
+        <Ink />
       </mesh>
       {[
         [0, 0.15, 0, 0.07],
@@ -58,6 +61,7 @@ function Plant() {
       ].map(([x, y, z, r], i) => (
         <mesh key={i} position={[x, y, z]} material={mat(i % 2 ? '#2f5d3a' : '#4f8a3e', 'matte')}>
           <icosahedronGeometry args={[r, 6]} />
+          <Ink />
         </mesh>
       ))}
     </group>
@@ -123,9 +127,11 @@ function Bookend() {
     <group position={[0, 0, -0.09]}>
       <mesh position={[0.035, 0.003, 0]} material={m}>
         <boxGeometry args={[0.08, 0.006, 0.11]} />
+        <Ink />
       </mesh>
       <mesh position={[0, 0.075, 0]} material={m}>
         <boxGeometry args={[0.008, 0.15, 0.11]} />
+        <Ink />
       </mesh>
     </group>
   )

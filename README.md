@@ -1,6 +1,6 @@
 # Dan's Book Nook
 
-A softly lit, first-person 3D book nook for Dan Beaulieu of [D.B. Management Group](https://dbmgjobs.online). Browse an 18-book wall nook, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO-style buildings sit on top (an NYC brownstone, a walk-up with a fire escape and water tower, and a navy-and-gold corner bookshop); hover them.
+A cel-shaded, first-person 3D book nook for Dan Beaulieu of [D.B. Management Group](https://dbmgjobs.online). Browse an 18-book wall nook, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO-style buildings sit on top (an NYC brownstone, a walk-up with a fire escape and water tower, and a navy-and-gold corner bookshop); hover them.
 
 Styled in the DBMG brand: deep navy `#050a18`, gold `#f5c518`, Space Grotesk headings and Geist text. **Contact Dan** (header button, or click the DBMG poster) offers email, LinkedIn and the DBMG contact form. **Search** (header button or `/`) looks through titles, authors and page text; picking a hit slides to the book and bookmarks the matching page.
 
@@ -44,7 +44,8 @@ src/
     Bookshelf.tsx        nook + cabinet, bookends, plant, book stack, PCB plaque, the held book
     Book.tsx             ShelfBook (one box) + BookRig (covers, hinge, page block, curling page)
     LegoHouses.tsx       brick/tile/slope/round builder, instanced parts + studs, sign, minifigs, wobble
-    Materials.ts         shared PBR materials by finish (cloth, wood, paper, LEGO plastic, gold metal)
+    Materials.ts         shared materials by finish (wood grain, cloth weave, paper, LEGO plastic, brushed gold) + cel bands
+    Outline.tsx          thin inverted-hull ink line (OUTLINE_PX)
     ModelSlot.tsx        GLB-or-procedural switch driven by models.json
     layout.ts            deterministic shelf packing + keyboard neighbours
     textures.ts          canvas textures: spines, covers, pages
@@ -65,12 +66,13 @@ tools/asset-pipeline/    TRELLIS + Hunyuan3D-2 → Blender → gltf-transform
 | `REFRESH_INTERVAL_MS` | `3_600_000` | reload interval (`?refreshMs=` overrides) |
 | `REFRESH_WARNING_MS` | `30_000` | toast countdown |
 | `REFRESH_SNOOZE_MS` | `300_000` | "Not now" delay |
+| `OUTLINE_PX` / `OUTLINE_COLOR` | `1.25` / `#1d1630` | cel ink line width in CSS px (× device pixel ratio); `0` turns lines off |
 | `CONTACT` | Dan's email, DBMG LinkedIn, contact form | used by the Contact panel and the poster |
 | `PALETTE` | DBMG navy + gold, wood, paper, spines | scene + UI colours; `accent` (gold) is the one highlight colour |
 | `SHELF` | 1.1 m wide, 3 levels from 0.62 m, 0.3 m deep | nook geometry; book layout derives from it |
 | `CAMERA` | eye 1.6 m, distance 1.7 m (2.6 portrait), fov 50 | first-person rail |
 
-Lighting lives in `Bookshop.tsx` (`Lights`: hemisphere fill, one soft shadow-casting key light, the brass lamp, and a studio-style environment built from `Lightformer`s, rendered once with no download). Material finishes are in `Materials.ts`. To show more or fewer books, change `mockBooks(count)` in `books.mock.ts`; the layout spreads them over the shelves.
+Lighting lives in `Bookshop.tsx` (`Lights`: hemisphere fill, one soft shadow-casting key light, the brass lamp, and a studio-style environment built from `Lightformer`s, rendered once with no download). Material finishes are in `Materials.ts`: every surface gets a procedural detail texture that is also its bump map (wood grain, cloth weave, paper fibre, brushed metal), and `celify` quantises the direct light into three soft-edged bands (`celBand`) while ambient light and reflections stay smooth. Open pages skip the bands so text stays readable. To show more or fewer books, change `mockBooks(count)` in `books.mock.ts`; the layout spreads them over the shelves.
 
 ## Swapping in new models
 

@@ -8,8 +8,9 @@ import type { Book } from '../data/books'
 import { useStore } from '../state/store'
 import { cameraPose } from './camera'
 import type { Slot } from './layout'
-import { mat } from './Materials'
-import { blankTexture, coverTexture, pageEdgeTexture, pageTexture, spineTexture } from './textures'
+import { celify, mat } from './Materials'
+import { Ink } from './Outline'
+import { blankTexture, coverTexture, pageEdgeTexture, pageTexture, spineTexture, weaveTexture, fibreTexture } from './textures'
 
 const isTap = (e: ThreeEvent<MouseEvent>) => e.delta < 8
 const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn) : setTimeout(fn, 1))
@@ -46,8 +47,10 @@ function useBookMaterials(book: Book) {
   return useMemo(() => {
     const cloth = mat(book.spineColor, 'cloth')
     const spineMap = spineTexture(book)
-    const spine = new THREE.MeshStandardMaterial({ map: spineMap, roughness: 0.9 })
-    const spineGlow = new THREE.MeshStandardMaterial({ map: spineMap, roughness: 0.9, emissive: PALETTE.gold, emissiveIntensity: 0.22 })
+    const spine = celify(new THREE.MeshStandardMaterial({ map: spineMap, roughness: 0.9, bumpMap: weaveTexture(), bumpScale: 1.2 }))
+    const spineGlow = celify(
+      new THREE.MeshStandardMaterial({ map: spineMap, roughness: 0.9, bumpMap: weaveTexture(), bumpScale: 1.2, emissive: PALETTE.gold, emissiveIntensity: 0.22 }),
+    )
     const endpaper = mat('#e9dcc0', 'paper')
     return { cloth, spine, spineGlow, endpaper, edges: edgeMats(), board: [cloth, cloth, cloth, cloth, cloth, endpaper] }
   }, [book])
@@ -81,13 +84,17 @@ function BookBody({
   const front = (
     <mesh position={[d.W / 2, 0, split ? d.left + BOARD / 2 : d.T / 2 - BOARD / 2]} material={m.board}>
       <boxGeometry args={[d.W, d.H, BOARD]} />
+        <Ink />
     </mesh>
   )
   return (
     <group>
-      <mesh ref={spine} geometry={spineGeom} material={[glow ? m.spineGlow : m.spine, m.cloth, m.cloth]} scale={[0.42, 1, 1]} />
+      <mesh ref={spine} geometry={spineGeom} material={[glow ? m.spineGlow : m.spine, m.cloth, m.cloth]} scale={[0.42, 1, 1]}>
+        <Ink />
+      </mesh>
       <mesh position={[d.W / 2, 0, -d.T / 2 + BOARD / 2]} material={[m.cloth, m.cloth, m.cloth, m.cloth, m.endpaper, m.cloth]}>
         <boxGeometry args={[d.W, d.H, BOARD]} />
+        <Ink />
       </mesh>
       <mesh position={[d.pageX, 0, split ? -d.T / 2 + BOARD + d.right / 2 : 0]} material={m.edges}>
         <boxGeometry args={[d.pageW, d.pageH, split ? d.right : d.pagesT]} />
@@ -208,15 +215,17 @@ function FlipPage({ w, h, state, front, back }: { w: number; h: number; state: {
   })
   return (
     <group ref={group} visible={false}>
-      <mesh geometry={geom} material={front} frustumCulled={false} />
-      <mesh geometry={mirrored} material={back} frustumCulled={false} />
+      {/* paper-thin: receives shadows, doesn't cast (avoids a shadow-shader build on the first turn) */}
+      <mesh geometry={geom} material={front} frustumCulled={false} userData={{ noCast: true }} />
+      <mesh geometry={mirrored} material={back} frustumCulled={false} userData={{ noCast: true }} />
     </group>
   )
 }
 
 /** Paper that is lit like everything else but never goes too dark to read. */
 export const pageMaterial = (map: THREE.Texture, side: THREE.Side = THREE.FrontSide) =>
-  new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.28, roughness: 0.95, side })
+  // pages stay smoothly lit (no cel bands) so text is always readable
+  new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.28, roughness: 0.95, side, bumpMap: fibreTexture(), bumpScale: 0.5 })
 
 /** The book you are holding: the same body, opened on its hinge, with real pages and page turns. */
 export function BookRig({ slot }: { slot: Slot }) {

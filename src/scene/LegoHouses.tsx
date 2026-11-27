@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { PALETTE, SHELF, SHELF_TOP } from '../config'
 import { ModelSlot } from './ModelSlot'
 import { mat } from './Materials'
+import { Ink } from './Outline'
 
 // LEGO proportions, scaled up ~2.4x so the detail reads from the aisle
 const P = 0.019 // stud pitch
@@ -292,6 +293,7 @@ function Instanced({ count, geometry, material, fill }: { count: number; geometr
   if (!count) return null
   return (
     <instancedMesh ref={ref} args={[geometry, material, count]}>
+      <Ink px={1} />
     </instancedMesh>
   )
 }

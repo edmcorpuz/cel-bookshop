@@ -8,9 +8,10 @@ import { pageMaterial } from './Book'
 import { Bookshelf } from './Bookshelf'
 import { cameraPose, railLimits } from './camera'
 import { LegoHouses } from './LegoHouses'
-import { mat } from './Materials'
+import { celify, mat } from './Materials'
+import { Ink } from './Outline'
 import { ModelSlot } from './ModelSlot'
-import { blankTexture, floorTexture, rugTexture, wallpaperTexture } from './textures'
+import { blankTexture, floorTexture, rugTexture, wallpaperTexture, weaveTexture } from './textures'
 
 const clamp = THREE.MathUtils.clamp
 
@@ -89,7 +90,9 @@ function ShadowFlags() {
   const scene = useThree((s) => s.scene)
   useFrame(() =>
     scene.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) o.castShadow = o.receiveShadow = true
+      if (!(o as THREE.Mesh).isMesh || o.userData.noShadow) return
+      o.castShadow = !o.userData.noCast
+      o.receiveShadow = true
     }),
   )
   return null
@@ -127,35 +130,6 @@ function Lights() {
       </Environment>
     </>
   )
-}
-
-/** Flat sprite dust drifting through the lamplight. */
-function Dust() {
-  const count = 60
-  const { geom, seeds } = useMemo(() => {
-    const g = new THREE.BufferGeometry()
-    const seeds = Array.from({ length: count }, () => [Math.random() * 2.4 - 1.2, Math.random() * 1.6 + 0.7, Math.random() * 1.0 - 0.1, Math.random() * 10])
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
-    return { geom: g, seeds }
-  }, [])
-  const material = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 32
-    const x = c.getContext('2d')!
-    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16)
-    g.addColorStop(0, 'rgba(255,241,196,1)')
-    g.addColorStop(1, 'rgba(255,241,196,0)')
-    x.fillStyle = g
-    x.fillRect(0, 0, 32, 32)
-    return new THREE.PointsMaterial({ size: 0.012, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.6 })
-  }, [])
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime * 0.1
-    const a = geom.attributes.position as THREE.BufferAttribute
-    seeds.forEach(([x, y, z, s], i) => a.setXYZ(i, x + Math.sin(t + s) * 0.12, y + Math.sin(t * 0.7 + s * 2) * 0.1, z + Math.cos(t + s) * 0.08))
-    a.needsUpdate = true
-  })
-  return <points geometry={geom} material={material} />
 }
 
 function Lamp() {
@@ -246,10 +220,15 @@ function Poster() {
       </mesh>
       <mesh position={[0, 0, -0.008]} material={mat(PALETTE.gold, 'metal')}>
         <boxGeometry args={[0.44, 0.59, 0.022]} />
+        <Ink />
       </mesh>
     </group>
   )
 }
+
+const curtainMat = celify(
+  new THREE.MeshStandardMaterial({ color: '#b8933f', roughness: 0.95, side: THREE.DoubleSide, map: weaveTexture(), bumpMap: weaveTexture(), bumpScale: 1 }),
+)
 
 /** A draped curtain: a plane with soft vertical folds. */
 function Curtain({ x, w }: { x: number; w: number }) {
@@ -261,9 +240,7 @@ function Curtain({ x, w }: { x: number; w: number }) {
     return g
   }, [w])
   return (
-    <mesh position={[x, 1.42, 0.06]} geometry={geom}>
-      <meshStandardMaterial color="#b8933f" roughness={0.95} side={THREE.DoubleSide} />
-    </mesh>
+    <mesh position={[x, 1.42, 0.06]} geometry={geom} material={curtainMat} />
   )
 }
 
@@ -300,16 +277,19 @@ function Window() {
       ].map(([x, y, w, h], i) => (
         <mesh key={i} position={[x, y, 0.015]} material={wood}>
           <boxGeometry args={[w, h, 0.03]} />
+          <Ink />
         </mesh>
       ))}
       {[-0.33, 0, 0.33].map((x) => (
         <mesh key={x} position={[x, 1.5, 0.015]} material={wood}>
           <boxGeometry args={[x ? 0.035 : 0.025, 0.92, 0.03]} />
+          <Ink />
         </mesh>
       ))}
       {/* sill with a little cactus */}
       <mesh position={[0, 1.03, 0.05]} material={wood}>
         <boxGeometry args={[0.8, 0.025, 0.12]} />
+        <Ink />
       </mesh>
       <mesh position={[0.2, 1.075, 0.06]} material={mat('#c0643a', 'matte')}>
         <cylinderGeometry args={[0.03, 0.024, 0.06, 32]} />
@@ -344,7 +324,7 @@ function Room() {
         <planeGeometry args={[7, 3.2]} />
       </mesh>
       {/* wainscot, gold chair rail, baseboard */}
-      <mesh position={[0, 0.45, -SHELF.depth - 0.02]} material={mat(PALETTE.navyMid, 'wood')}>
+      <mesh position={[0, 0.45, -SHELF.depth - 0.02]} material={mat(PALETTE.navyMid, 'matte')}>
         <boxGeometry args={[7, 0.9, 0.012]} />
       </mesh>
       <mesh position={[0, 0.905, -SHELF.depth - 0.01]} material={mat(PALETTE.gold, 'metal')}>
@@ -405,7 +385,6 @@ export default function Bookshop() {
       <ModelSlot name="lamp" fallback={<Lamp />} />
       <Bookshelf />
       <LegoHouses />
-      <Dust />
       <Prewarm />
     </Canvas>
   )

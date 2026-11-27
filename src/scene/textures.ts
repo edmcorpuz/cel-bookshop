@@ -242,3 +242,95 @@ export const rugTexture = () =>
       }
     weave(c, 512, 512, 5)
   })
+
+// ---------- surface detail: tinted by the material colour, also used as bump ----------
+
+/** Long, wavy wood grain with darker growth lines and the odd knot. */
+export const woodGrainTexture = () =>
+  canvasTexture(
+    'detail:wood',
+    512,
+    512,
+    (c) => {
+      const r = rng(21)
+      c.fillStyle = '#e8e8e8'
+      c.fillRect(0, 0, 512, 512)
+      for (let i = 0; i < 140; i++) {
+        const y0 = r() * 512
+        const amp = 2 + r() * 6
+        const freq = 0.004 + r() * 0.01
+        c.strokeStyle = `rgba(60,40,20,${0.05 + r() * 0.16})`
+        c.lineWidth = 0.6 + r() * 2.4
+        c.beginPath()
+        for (let x = -4; x <= 516; x += 8) c.lineTo(x, y0 + Math.sin(x * freq + i) * amp)
+        c.stroke()
+      }
+      for (let k = 0; k < 3; k++) {
+        const kx = r() * 512
+        const ky = r() * 512
+        for (let ring = 1; ring < 7; ring++) {
+          c.strokeStyle = `rgba(60,35,15,${0.22 - ring * 0.025})`
+          c.beginPath()
+          c.ellipse(kx, ky, ring * 5, ring * 2.2, 0, 0, Math.PI * 2)
+          c.stroke()
+        }
+      }
+    },
+    true,
+  )
+
+/** Book-cloth / curtain weave. */
+export const weaveTexture = () =>
+  canvasTexture(
+    'detail:weave',
+    256,
+    256,
+    (c) => {
+      c.fillStyle = '#e6e6e6'
+      c.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 256; i += 2) {
+        c.fillStyle = `rgba(0,0,0,${i % 4 ? 0.06 : 0.12})`
+        c.fillRect(i, 0, 1, 256)
+        c.fillStyle = `rgba(255,255,255,${i % 4 ? 0.05 : 0.1})`
+        c.fillRect(0, i, 256, 1)
+      }
+      weave(c, 256, 256, 9)
+    },
+    true,
+  )
+
+/** Speckled fibres for paper and plaster-like matte surfaces. */
+export const fibreTexture = () =>
+  canvasTexture(
+    'detail:fibre',
+    256,
+    256,
+    (c) => {
+      const r = rng(13)
+      c.fillStyle = '#ececec'
+      c.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 2600; i++) {
+        c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.08)'
+        c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2)
+      }
+    },
+    true,
+  )
+
+/** Fine horizontal brushing for the gold / brass. */
+export const brushedTexture = () =>
+  canvasTexture(
+    'detail:brushed',
+    256,
+    256,
+    (c) => {
+      const r = rng(17)
+      c.fillStyle = '#ededed'
+      c.fillRect(0, 0, 256, 256)
+      for (let y = 0; y < 256; y++) {
+        c.fillStyle = r() > 0.5 ? `rgba(255,255,255,${r() * 0.14})` : `rgba(0,0,0,${r() * 0.12})`
+        c.fillRect(0, y, 256, 1)
+      }
+    },
+    true,
+  )

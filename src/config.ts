@@ -19,6 +19,10 @@ export const CONTACT = {
   site: 'https://dbmgjobs.online',
 }
 
+/** Cel outline: thin and dark plum instead of black, so it reads as ink without looking harsh. 0 turns it off. */
+export const OUTLINE_PX = 1.25
+export const OUTLINE_COLOR = '#1d1630'
+
 /** DBMG brand: deep navy + gold, warm wood for the nook itself. */
 export const PALETTE = {
   ink: '#0b1022', // text on paper: navy-black
