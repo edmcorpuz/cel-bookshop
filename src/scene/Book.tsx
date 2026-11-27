@@ -259,7 +259,6 @@ export function BookRig({ slot }: { slot: Slot }) {
       right: pageMaterial(pageTexture(book, right)),
       flipFront: pageMaterial(blankTexture()),
       flipBack: pageMaterial(blankTexture(), THREE.BackSide),
-      fanFront: pageMaterial(blankTexture()),
       fanBack: pageMaterial(blankTexture(), THREE.BackSide),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -326,7 +325,9 @@ export function BookRig({ slot }: { slot: Slot }) {
     setFaces(fwd ? [from + 1, to] : [to + 1, from])
     if (fwd) setRight(to + 1)
     else setLeft(to)
-    flip.current.p = fwd ? 0 : 1
+    // start just inside the visible range: at exactly 0 or 1 the turning page is hidden,
+    // and for one frame the newly placed page underneath would flash through
+    flip.current.p = fwd ? 0.002 : 0.998
     flipTween.current = gsap.to(flip.current, {
       p: fwd ? 1 : 0,
       duration: 0.85,
@@ -362,8 +363,9 @@ export function BookRig({ slot }: { slot: Slot }) {
           <mesh position={[d.pageX, 0, d.hingeZ + LIFT]} geometry={geoms.right} material={pageMats.right} onClick={turn(1)} />
           <group position={[0.0015, 0, d.hingeZ + LIFT + 0.0006]}>
             <FlipPage w={d.pageW} h={d.pageH} state={flip.current} front={pageMats.flipFront} back={pageMats.flipBack} />
+            {/* the fanning pages wear the right-hand page, so the flutter never blanks out the text */}
             {fans.current.map((f, i) => (
-              <FlipPage key={i} w={d.pageW} h={d.pageH} state={f} front={pageMats.fanFront} back={pageMats.fanBack} />
+              <FlipPage key={i} w={d.pageW} h={d.pageH} state={f} front={pageMats.right} back={pageMats.fanBack} />
             ))}
           </group>
         </BookBody>
