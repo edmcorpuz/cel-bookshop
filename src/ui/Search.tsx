@@ -21,7 +21,7 @@ function find(books: Book[], query: string): Hit[] {
     }
     const page = book.pages.findIndex((p) => p.toLowerCase().includes(q))
     if (page < 1) continue
-    const text = book.pages[page]
+    const text = book.pages[page].replace(/^#{1,2} /gm, '').replace(/\n/g, ' ')
     const i = text.toLowerCase().indexOf(q)
     const start = Math.max(0, i - 40)
     hits.push({

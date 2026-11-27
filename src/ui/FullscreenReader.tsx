@@ -46,7 +46,13 @@ export function FullscreenReader() {
           {book.title}
         </h1>
         <p className="reader-author">{book.author}</p>
-        {page === 0 ? <p className="reader-hint">Use the arrow keys or the buttons below to turn the page.</p> : <p aria-live="polite">{book.pages[page]}</p>}
+        {page === 0 ? <p className="reader-hint">Use the arrow keys or the buttons below to turn the page.</p> : (
+          <div aria-live="polite">
+            {book.pages[page].split('\n').map((seg, i) =>
+              seg.startsWith('# ') ? <h2 key={i}>{seg.slice(2)}</h2> : seg.startsWith('## ') ? <h3 key={i}>{seg.slice(3)}</h3> : <p key={i}>{seg}</p>,
+            )}
+          </div>
+        )}
       </article>
 
       <footer className="reader-bar">

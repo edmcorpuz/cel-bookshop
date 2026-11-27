@@ -97,6 +97,10 @@ export function coverTexture(book: Book) {
     const lines = wrap(c, book.title.toUpperCase(), 540)
     lines.forEach((l, i) => c.fillText(l, 390, 330 + i * 90 - (lines.length - 1) * 40))
     c.fillRect(350, 560, 80, 4)
+    if (book.subtitle) {
+      c.font = `500 34px ${DISPLAY}`
+      wrap(c, book.subtitle, 520).forEach((l, i) => c.fillText(l, 390, 625 + i * 44))
+    }
     c.font = `italic 38px ${BODY}`
     c.fillText(book.author, 390, 880)
   })
@@ -111,10 +115,101 @@ export const blankTexture = () =>
     c.fillRect(0, 0, 8, 8)
   })
 
+// ---------- book pages ----------
+// Page text is a list of segments joined by "\n": "# " chapter heading,
+// "## " section heading, anything else a paragraph (or the part of one that
+// fits). `paginate` and `drawPageBody` share these metrics, so a page laid out
+// here is drawn with exactly the same line breaks.
+const TEXT_X = 85
+const TEXT_W = PAGE_W - 170
+const TEXT_TOP = 120
+const TEXT_BOTTOM = PAGE_H - 110
+type Kind = 'h1' | 'h2' | 'p'
+const STYLE: Record<Kind, { font: string; line: number; before: number; after: number }> = {
+  h1: { font: `700 46px ${DISPLAY}`, line: 58, before: 40, after: 34 },
+  h2: { font: `700 34px ${DISPLAY}`, line: 46, before: 18, after: 6 },
+  p: { font: `34px ${BODY}`, line: 50, before: 0, after: 16 },
+}
+const kindOf = (seg: string): [Kind, string] => (seg.startsWith('# ') ? ['h1', seg.slice(2)] : seg.startsWith('## ') ? ['h2', seg.slice(3)] : ['p', seg])
+const prefix: Record<Kind, string> = { h1: '# ', h2: '## ', p: '' }
+
+let measureCtx: CanvasRenderingContext2D | null = null
+
+/** Lay book blocks out into pages that exactly fit the page texture. */
+export function paginate(blocks: string[]): string[] {
+  const c = (measureCtx ??= document.createElement('canvas').getContext('2d')!)
+  const pages: string[] = []
+  let page: string[] = []
+  let y = TEXT_TOP
+  const flush = () => {
+    if (page.length) pages.push(page.join('\n'))
+    page = []
+    y = TEXT_TOP
+  }
+  for (const block of blocks) {
+    const [kind, text] = kindOf(block)
+    const st = STYLE[kind]
+    if (kind === 'h1') flush() // chapters start on a fresh page
+    if (kind === 'h2' && y + st.before + st.line * 3 > TEXT_BOTTOM) flush() // no orphaned subheads
+    c.font = st.font
+    let lines = wrap(c, text, TEXT_W)
+    while (lines.length) {
+      const top = y === TEXT_TOP ? 0 : st.before
+      const room = Math.floor((TEXT_BOTTOM - y - top) / st.line)
+      if (room <= 0) {
+        flush()
+        continue
+      }
+      const take = lines.slice(0, room)
+      page.push(prefix[kind] + take.join(' '))
+      y += top + take.length * st.line + st.after
+      lines = lines.slice(room)
+      if (lines.length) flush()
+    }
+  }
+  flush()
+  return pages
+}
+
+function drawPageBody(c: CanvasRenderingContext2D, text: string) {
+  let y = TEXT_TOP
+  c.textAlign = 'left'
+  c.textBaseline = 'alphabetic'
+  for (const seg of text.split('\n')) {
+    const [kind, body] = kindOf(seg)
+    const st = STYLE[kind]
+    if (y !== TEXT_TOP) y += st.before
+    c.font = st.font
+    c.fillStyle = kind === 'p' ? PALETTE.ink : '#1f3a6e'
+    for (const line of wrap(c, body, TEXT_W)) {
+      c.fillText(line, TEXT_X, y + st.line * 0.75)
+      y += st.line
+    }
+    if (kind === 'h1') {
+      c.fillStyle = PALETTE.gold
+      c.fillRect(TEXT_X, y + 6, 90, 6)
+    }
+    y += st.after
+  }
+}
+
+// Long books have hundreds of pages: keep only the most recent page textures on the GPU.
+const PAGE_CACHE_MAX = 48
+const pageLru: string[] = []
+
 /** Page `index` of a book (blank past the end). */
 export function pageTexture(book: Book, index: number) {
   if (index >= book.pages.length) return blankTexture()
-  return canvasTexture(`page:${book.id}:${index}`, PAGE_W, PAGE_H, (c) => {
+  const key = `page:${book.id}:${index}`
+  const i = pageLru.indexOf(key)
+  if (i >= 0) pageLru.splice(i, 1)
+  pageLru.push(key)
+  while (pageLru.length > PAGE_CACHE_MAX) {
+    const old = pageLru.shift()!
+    cache.get(old)?.dispose()
+    cache.delete(old)
+  }
+  return canvasTexture(key, PAGE_W, PAGE_H, (c) => {
     c.fillStyle = PALETTE.paper
     c.fillRect(0, 0, PAGE_W, PAGE_H)
     // soft shadow where the page curves into the spine: right edge on left-hand (even) pages
@@ -129,19 +224,23 @@ export function pageTexture(book: Book, index: number) {
     c.textAlign = 'center'
     if (index === 0) {
       c.font = `700 62px ${DISPLAY}`
-      wrap(c, book.title.toUpperCase(), 600).forEach((l, i) => c.fillText(l, PAGE_W / 2, 345 + i * 76))
+      const lines = wrap(c, book.title.toUpperCase(), 600)
+      lines.forEach((l, i) => c.fillText(l, PAGE_W / 2, 330 + i * 76))
+      let y = 330 + lines.length * 76
+      if (book.subtitle) {
+        c.font = `500 32px ${DISPLAY}`
+        wrap(c, book.subtitle, 560).forEach((l) => c.fillText(l, PAGE_W / 2, (y += 44)))
+      }
       c.font = `italic 38px ${BODY}`
-      c.fillText(book.author, PAGE_W / 2, 660)
+      c.fillText(book.author, PAGE_W / 2, Math.max(660, y + 110))
       c.fillStyle = PALETTE.gold
-      c.fillRect(PAGE_W / 2 - 60, 705, 120, 8)
+      c.fillRect(PAGE_W / 2 - 60, Math.max(705, y + 155), 120, 8)
       c.fillStyle = '#5b5345'
       c.font = `600 22px ${DISPLAY}`
       c.fillText("DAN'S BOOK NOOK", PAGE_W / 2, PAGE_H - 70)
       return
     }
-    c.font = `36px ${BODY}`
-    c.textAlign = 'left'
-    wrap(c, book.pages[index], PAGE_W - 170).forEach((l, i) => c.fillText(l, 85, 130 + i * 54))
+    drawPageBody(c, book.pages[index])
     c.textAlign = 'center'
     c.fillStyle = '#5b5345'
     c.font = `28px ${BODY}`

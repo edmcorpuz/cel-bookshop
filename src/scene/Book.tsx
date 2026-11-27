@@ -274,11 +274,12 @@ export function BookRig({ slot }: { slot: Slot }) {
   }, [book, left, right, faces, pageMats])
   useEffect(() => () => Object.values(pageMats).forEach((m) => m.dispose()), [pageMats])
 
-  // draw + upload the rest of the book one page per frame while it flies in
+  // draw + upload the pages around the open spread, one per frame, so the next
+  // turn never waits (books run to hundreds of pages: only the nearby ones)
   const pending = useRef<number[]>([])
   useEffect(() => {
-    pending.current = book.pages.map((_, i) => i)
-  }, [book])
+    pending.current = [2, 3, 4, 5, -1, -2].map((d) => page + d).filter((i) => i >= 0 && i < book.pages.length)
+  }, [book, page])
   useFrame(() => {
     const i = pending.current.shift()
     if (i !== undefined) gl.initTexture(pageTexture(book, i))

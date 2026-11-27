@@ -4,13 +4,14 @@ import { rng } from './rng'
 export interface Book {
   id: string
   title: string
+  subtitle?: string
   author: string
   spineColor: string
   /** metres */
   height: number
   thickness: number
   depth: number
-  /** page text; page 0 is rendered as the title page */
+  /** page text; page 0 is rendered as the title page. Segments split by newlines: "# " chapter, "## " section, else paragraph */
   pages: string[]
 }
 

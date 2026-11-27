@@ -17,6 +17,22 @@ npm test           # auto-refresh state machine (Node's built-in test runner)
 
 Node 20.19+ or 22.12+.
 
+## Dan's books
+
+The eye-level shelf holds Dan Beaulieu's own books, imported from his Word manuscripts:
+
+- *It's Only Common Sense: Customer Service Edition* (with the Common Sense series introduction up front)
+- *Global Sourcing: Building Bridges for a Better Future*
+- *Factory 5.0: The Future of Manufacturing*
+
+The rest of the nook is the placeholder library from `books.mock.ts`. To add or refresh a book:
+
+```bash
+python tools/import-books.py "<manuscript>.docx" <slug> "<Title>" "<Subtitle>" [--prepend intro.docx]
+```
+
+That writes `src/data/books/<slug>.json` (chapters as `# `, sections as `## `, paragraphs). Word placeholders, the cover block and the table of contents are dropped, and a chapter repeated twice in a row is kept once. On load the site lays the text out into pages with the same fonts it draws them in (`paginate` in `scene/textures.ts`), so nothing is clipped. Each book is its own lazily loaded chunk, and only the pages near the open spread are kept as GPU textures.
+
 ## Controls
 
 | | Desktop | Touch | Keyboard |
