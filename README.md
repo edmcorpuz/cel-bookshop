@@ -19,11 +19,14 @@ Node 20.19+ or 22.12+.
 
 ## Dan's books
 
-The eye-level shelf holds Dan Beaulieu's own books, imported from his Word manuscripts:
+The nook holds Dan Beaulieu's own books, imported from his Word manuscripts:
 
-- *It's Only Common Sense: Customer Service Edition* (with the Common Sense series introduction up front)
+- *The Girl* (a novel)
+- *It's Only Common Sense: Customer Service Edition* and *Brand Storytelling Mastery: Selling Without Selling*, from his Common Sense series (each with the series introduction up front)
 - *Global Sourcing: Building Bridges for a Better Future*
-- *Factory 5.0: The Future of Manufacturing*
+- *Modern Hiring*, with Steve Williams
+
+Books Dan wrote under a client's name (for example the *Factory 5.0* and *Global Sourcing: The Path to the Future* manuscripts) are left out on purpose.
 
 The nook holds only Dan's books. To add or refresh one:
 

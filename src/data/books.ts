@@ -24,7 +24,7 @@ interface Manuscript {
 }
 const manuscripts = import.meta.glob<Manuscript>('./books/*.json', { import: 'default' })
 
-const DAN_SPINES = [PALETTE.spines[0], PALETTE.spines[2], PALETTE.spines[3], PALETTE.spines[1]]
+const DAN_SPINES = [PALETTE.spines[0], PALETTE.spines[2], PALETTE.spines[3], PALETTE.spines[1], PALETTE.spines[5], PALETTE.spines[6]]
 
 /**
  * The only place the app gets books from: Dan's own books, nothing else.

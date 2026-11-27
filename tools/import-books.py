@@ -1,7 +1,7 @@
 """
 Turn one of Dan's Word manuscripts into book data for the nook (stdlib only).
 
-  python tools/import-books.py <book.docx> <slug> "<Title>" ["<Subtitle>"] [--prepend intro.docx]
+  python tools/import-books.py <book.docx> <slug> "<Title>" ["<Subtitle>"] [--prepend intro.docx] [--author "Name & Name"]
 
 Writes src/data/books/<slug>.json: { title, subtitle, author, blocks }, where each
 block is a paragraph, "# " + chapter heading, or "## " + section heading.
@@ -35,21 +35,30 @@ def paragraphs(docx: Path):
 CHAPTER = re.compile(r'^(chapter\s+(\d+|[a-z]+)\b|introduction\b|epilogue$|about the author$|part \d+\b)', re.I)
 
 
+def is_heading_style(style: str):
+    return style.lower().startswith(('heading', 'title'))
+
+
 def blocks(docx: Path):
+    paras = list(paragraphs(docx))
+    # If the manuscript uses Word heading styles, trust only those: a plain-text
+    # table of contents ("Chapter 1: The Mysterious Girl6") must not become chapters.
+    has_styles = any(is_heading_style(s) and CHAPTER.match(t) for s, t in paras)
     out, started = [], False
-    for style, text in paragraphs(docx):
+    for style, text in paras:
         if (text.startswith('[') and text.endswith(']')) or style.lower().startswith('toc'):
             continue  # Word template placeholder, or a TOC1/TOCHeading table-of-contents line
-        styled = style.lower().startswith(('heading', 'title'))
-        is_chapter = (styled or CHAPTER.match(text)) and len(text) < 120
+        styled = is_heading_style(style)
+        is_chapter = (styled if has_styles else CHAPTER.match(text)) and len(text) < 120
         if is_chapter:
             started = True
             # "Chapter 1Customer Service…" → "Chapter 1: Customer Service…"
             text = re.sub(r'^(Chapter \d+)\s*:?\s*(?=\S)', r'\1: ', text)
             out.append('# ' + text)
         elif started:
+            numbered = re.match(r'^\d{1,2}\.\s+\S', text) and len(text.split()) <= 16  # "3. How Brand Stories…"
             short_heading = len(text.split()) <= 9 and not re.search(r'[.!?:;,"”]$', text)
-            out.append(('## ' if short_heading else '') + text)
+            out.append(('## ' if numbered or short_heading else '') + text)
     return dedupe_chapters(out)
 
 
@@ -67,12 +76,17 @@ def dedupe_chapters(bs):
     return [b for c in kept for b in c]
 
 
+def take_option(argv, name, default=None):
+    if name not in argv:
+        return argv, default
+    i = argv.index(name)
+    return argv[:i] + argv[i + 2 :], argv[i + 1]
+
+
 def main(argv):
-    prepend = None
-    if '--prepend' in argv:
-        i = argv.index('--prepend')
-        prepend = Path(argv[i + 1])
-        argv = argv[:i] + argv[i + 2 :]
+    argv, prepend = take_option(argv, '--prepend')
+    argv, author = take_option(argv, '--author', 'Dan Beaulieu')
+    prepend = Path(prepend) if prepend else None
     src, slug, title = Path(argv[0]), argv[1], argv[2]
     subtitle = argv[3] if len(argv) > 3 else ''
     body = blocks(src)
@@ -80,7 +94,7 @@ def main(argv):
         intro = [t for s, t in paragraphs(prepend) if not t.lower().startswith('intro to the series')]
         body = ['# ' + intro[0].title()] + intro[1:] + body
     OUT.mkdir(parents=True, exist_ok=True)
-    book = {'title': title, 'subtitle': subtitle, 'author': 'Dan Beaulieu', 'blocks': body}
+    book = {'title': title, 'subtitle': subtitle, 'author': author, 'blocks': body}
     (OUT / f'{slug}.json').write_text(json.dumps(book, ensure_ascii=False, indent=1), encoding='utf8')
     chapters = sum(b.startswith('# ') for b in body)
     print(f'{slug}: {chapters} chapters, {sum(len(b.split()) for b in body)} words')
