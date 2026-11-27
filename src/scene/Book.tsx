@@ -1,6 +1,6 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import gsap from 'gsap'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import * as THREE from 'three'
 import { getBookTimeline } from '../animation/getBookTimeline'
 import { CAMERA, PALETTE } from '../config'
@@ -222,6 +222,8 @@ function FlipPage({ w, h, state, front, back }: { w: number; h: number; state: {
   )
 }
 
+const setPage = (m: THREE.MeshStandardMaterial, t: THREE.Texture) => (m.map = m.emissiveMap = t)
+
 /** Paper that is lit like everything else but never goes too dark to read. */
 export const pageMaterial = (map: THREE.Texture, side: THREE.Side = THREE.FrontSide) =>
   // pages stay smoothly lit (no cel bands) so text is always readable
@@ -243,9 +245,6 @@ export function BookRig({ slot }: { slot: Slot }) {
   const aspect = useThree((s) => s.size.width / s.size.height)
   const mode = useStore((s) => s.mode)
   const page = useStore((s) => s.page)
-  const [left, setLeft] = useState(page)
-  const [right, setRight] = useState(page + 1)
-  const [faces, setFaces] = useState<[number, number]>([page + 1, page + 2])
   const shown = useRef(page)
 
   const coverArt = useMemo(() => mat('#ffffff', 'cloth', coverTexture(book)), [book])
@@ -255,8 +254,8 @@ export function BookRig({ slot }: { slot: Slot }) {
   // turn never creates a material or compiles a shader.
   const pageMats = useMemo(
     () => ({
-      left: pageMaterial(pageTexture(book, left)),
-      right: pageMaterial(pageTexture(book, right)),
+      left: pageMaterial(pageTexture(book, page)),
+      right: pageMaterial(pageTexture(book, page + 1)),
       flipFront: pageMaterial(blankTexture()),
       flipBack: pageMaterial(blankTexture(), THREE.BackSide),
       fanBack: pageMaterial(blankTexture(), THREE.BackSide),
@@ -264,13 +263,6 @@ export function BookRig({ slot }: { slot: Slot }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [book],
   )
-  useLayoutEffect(() => {
-    const set = (m: THREE.MeshStandardMaterial, t: THREE.Texture) => (m.map = m.emissiveMap = t)
-    set(pageMats.left, pageTexture(book, left))
-    set(pageMats.right, pageTexture(book, right))
-    set(pageMats.flipFront, pageTexture(book, faces[0]))
-    set(pageMats.flipBack, pageTexture(book, faces[1]))
-  }, [book, left, right, faces, pageMats])
   useEffect(() => () => Object.values(pageMats).forEach((m) => m.dispose()), [pageMats])
 
   // draw + upload the pages around the open spread, one per frame, so the next
@@ -314,27 +306,30 @@ export function BookRig({ slot }: { slot: Slot }) {
     tl.current.timeScale(1.3).reverse()
   }, [mode])
 
-  // page turns: animate from the spread on screen to the one in the store
-  useEffect(() => {
+  // Page turns: animate from the spread on screen to the one in the store.
+  // Page images and the turning sheet change together, synchronously, before
+  // the next frame is drawn. (Routing them through React state let a frame
+  // render in between: a stale or next page flashed at the start of a turn.)
+  useLayoutEffect(() => {
     const from = shown.current
     const to = page
     if (from === to) return
     flipTween.current?.progress(1).kill()
     shown.current = to
     const fwd = to > from
-    setFaces(fwd ? [from + 1, to] : [to + 1, from])
-    if (fwd) setRight(to + 1)
-    else setLeft(to)
-    // start just inside the visible range: at exactly 0 or 1 the turning page is hidden,
-    // and for one frame the newly placed page underneath would flash through
+    setPage(pageMats.flipFront, pageTexture(book, fwd ? from + 1 : to + 1))
+    setPage(pageMats.flipBack, pageTexture(book, fwd ? to : from))
+    if (fwd) setPage(pageMats.right, pageTexture(book, to + 1))
+    else setPage(pageMats.left, pageTexture(book, to))
+    // start just inside the visible range: at exactly 0 or 1 the turning sheet is hidden
     flip.current.p = fwd ? 0.002 : 0.998
     flipTween.current = gsap.to(flip.current, {
       p: fwd ? 1 : 0,
       duration: 0.85,
       ease: 'power2.inOut',
-      onComplete: () => (fwd ? setLeft(to) : setRight(to + 1)),
+      onComplete: () => (fwd ? setPage(pageMats.left, pageTexture(book, to)) : setPage(pageMats.right, pageTexture(book, to + 1))),
     })
-  }, [page])
+  }, [page, book, pageMats])
 
   const turn = (dir: 1 | -1) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
