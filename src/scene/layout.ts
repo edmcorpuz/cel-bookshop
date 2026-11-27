@@ -60,7 +60,7 @@ export function computeLayout(books: Book[]): Layout {
 
     const row = books.slice(next, next + perLevel)
     row.forEach((book, i) => {
-      const lean = i === row.length - 1 && end - cursor > book.thickness + 0.1
+      const lean = row.length > 1 && i === row.length - 1 && end - cursor > book.thickness + 0.1 // a lone book stands upright
       const tilt = lean ? 0.2 + r() * 0.1 : (r() - 0.5) * 0.02
       if (lean) {
         slots.push({

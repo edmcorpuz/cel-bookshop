@@ -1,8 +1,19 @@
 import { PALETTE } from '../config'
 import { paginate } from '../scene/textures'
-import { mockBooks, type Book } from './books.mock'
 
-export type { Book }
+export interface Book {
+  id: string
+  title: string
+  subtitle?: string
+  author: string
+  spineColor: string
+  /** metres */
+  height: number
+  thickness: number
+  depth: number
+  /** page text; page 0 is the title page. Segments split by newlines: "# " chapter, "## " section, else paragraph */
+  pages: string[]
+}
 
 /** Dan's real books, imported from his manuscripts with tools/import-books.py. */
 interface Manuscript {
@@ -13,12 +24,10 @@ interface Manuscript {
 }
 const manuscripts = import.meta.glob<Manuscript>('./books/*.json', { import: 'default' })
 
-const SHELF_SIZE = 18
 const DAN_SPINES = [PALETTE.spines[0], PALETTE.spines[2], PALETTE.spines[3], PALETTE.spines[1]]
 
 /**
- * The only place the app gets books from: Dan's books first (they land on the
- * eye-level shelf), then the placeholder library to fill the nook.
+ * The only place the app gets books from: Dan's own books, nothing else.
  * Swap the body for `fetch('/api/books')` when a backend exists.
  */
 export async function fetchBooks(): Promise<Book[]> {
@@ -42,5 +51,5 @@ export async function fetchBooks(): Promise<Book[]> {
       }
     }),
   )
-  return [...dan, ...mockBooks(SHELF_SIZE - dan.length)]
+  return dan
 }

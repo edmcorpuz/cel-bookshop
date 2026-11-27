@@ -1,6 +1,6 @@
 # Dan's Book Nook
 
-A cel-shaded, first-person 3D book nook for Dan Beaulieu of [D.B. Management Group](https://dbmgjobs.online). Browse an 18-book wall nook, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO-style buildings sit on top (an NYC brownstone, a walk-up with a fire escape and water tower, and a navy-and-gold corner bookshop); hover them.
+A cel-shaded, first-person 3D book nook for Dan Beaulieu of [D.B. Management Group](https://dbmgjobs.online). Browse a wall nook of his own books, pull a book off it, watch it fly into your hands and open, then read and turn real pages. Or skip all that and read in a plain full-screen reader. Dan's LEGO-style buildings sit on top (an NYC brownstone, a walk-up with a fire escape and water tower, and a navy-and-gold corner bookshop); hover them.
 
 Styled in the DBMG brand: deep navy `#050a18`, gold `#f5c518`, Space Grotesk headings and Geist text. **Contact Dan** (header button, or click the DBMG poster) offers email, LinkedIn and the DBMG contact form. **Search** (header button or `/`) looks through titles, authors and page text; picking a hit slides to the book and bookmarks the matching page.
 
@@ -25,7 +25,7 @@ The eye-level shelf holds Dan Beaulieu's own books, imported from his Word manus
 - *Global Sourcing: Building Bridges for a Better Future*
 - *Factory 5.0: The Future of Manufacturing*
 
-The rest of the nook is the placeholder library from `books.mock.ts`. To add or refresh a book:
+The nook holds only Dan's books. To add or refresh one:
 
 ```bash
 python tools/import-books.py "<manuscript>.docx" <slug> "<Title>" "<Subtitle>" [--prepend intro.docx]
@@ -53,7 +53,7 @@ That writes `src/data/books/<slug>.json` (chapters as `# `, sections as `## `, p
 src/
   config.ts              all knobs (see below)
   data/books.ts          fetchBooks(): the one place to plug in a backend
-  data/books.mock.ts     7 hand-written books (one about Dan) + generated volumes, 18 total
+  data/books/*.json      Dan's books, imported from his manuscripts
   state/store.ts         zustand: mode, focused/active book, page, rail, reader prefs
   scene/
     Bookshop.tsx         canvas, lights, room, DBMG poster, camera rail, dust, shader prewarm
@@ -88,7 +88,7 @@ tools/asset-pipeline/    TRELLIS + Hunyuan3D-2 → Blender → gltf-transform
 | `SHELF` | 1.1 m wide, 3 levels from 0.62 m, 0.3 m deep | nook geometry; book layout derives from it |
 | `CAMERA` | eye 1.6 m, distance 1.7 m (2.6 portrait), fov 50 | first-person rail |
 
-Lighting lives in `Bookshop.tsx` (`Lights`: hemisphere fill, one soft shadow-casting key light, the brass lamp, and a studio-style environment built from `Lightformer`s, rendered once with no download). Material finishes are in `Materials.ts`: every surface gets a procedural detail texture that is also its bump map (wood grain, cloth weave, paper fibre, brushed metal), and `celify` quantises the direct light into three soft-edged bands (`celBand`) while ambient light and reflections stay smooth. Open pages skip the bands so text stays readable. To show more or fewer books, change `mockBooks(count)` in `books.mock.ts`; the layout spreads them over the shelves.
+Lighting lives in `Bookshop.tsx` (`Lights`: hemisphere fill, one soft shadow-casting key light, the brass lamp, and a studio-style environment built from `Lightformer`s, rendered once with no download). Material finishes are in `Materials.ts`: every surface gets a procedural detail texture that is also its bump map (wood grain, cloth weave, paper fibre, brushed metal), and `celify` quantises the direct light into three soft-edged bands (`celBand`) while ambient light and reflections stay smooth. Open pages skip the bands so text stays readable. Every imported book appears on the shelf; the layout spreads them over the shelves.
 
 ## Swapping in new models
 
@@ -112,7 +112,7 @@ Slots: `bookshelf`, `lego-brownstone`, `lego-walkup`, `lego-bookshop`, `lego-tre
 
 - three.js loads as a separate chunk after the UI shell; a CSS book-flipping loader covers the gap.
 - LEGO buildings use instancing with per-instance colour: about 5 draw calls per building.
-- Each book is a real little object (two overhanging cover boards, a rounded cloth spine, a page block with page-edge lines); 18 books ≈ 72 draw calls, plus the shadow pass.
+- Each book is a real little object (two overhanging cover boards, a rounded cloth spine, a page block with page-edge lines); about 4 draw calls per book, plus the shadow pass.
 - Measured on this machine's GPU with shadows on: median frame 6.9 ms, p99 7.3 ms through open → page turns → close.
 - No hitches during the book animation: shader variants the rig needs are compiled at startup (`Prewarm`), the hovered book's cover and first spread are drawn and uploaded while you hover, the rest of the pages upload one per frame while the book flies in, and page turns only swap textures on long-lived materials (the back of a turning page reuses the same texture via mirrored UVs).
 - Not done: stylised hands, and screen-space ambient occlusion (left out to keep phones smooth).

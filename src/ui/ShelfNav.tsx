@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CAMERA } from '../config'
+import { CAMERA, SHELF } from '../config'
 import { railLimits } from '../scene/camera'
 import { neighbour } from '../scene/layout'
 import { useStore } from '../state/store'
@@ -45,7 +45,7 @@ export function ShelfNav() {
         <button
           key={s.book.id}
           data-id={s.book.id}
-          aria-label={`${s.book.title} by ${s.book.author}, shelf ${5 - s.level}`}
+          aria-label={`${s.book.title} by ${s.book.author}, shelf ${SHELF.levels - s.level}`}
           onFocus={() => {
             const st = useStore.getState()
             st.focus(s.book.id)
